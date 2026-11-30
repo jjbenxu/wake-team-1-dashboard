@@ -131,3 +131,14 @@ Values were read from the database on 2026-11-30. Percentages are to one decimal
 - **AC-21** (all questions): Given any section, when the reader looks for a way to change what is shown, then the only inputs are the two filters, each offering a fixed list of seasons; no screen has a box for typing text or SQL.
 
 ## Out of scope
+
+- **How far to move the line.** The data records whether a shot was a three-pointer, not its distance.
+- **Predictions of what would happen after a change.** The data describes the past; the 1994–95 to 1996–97 comparison is the nearest evidence.
+- **Proof that three-pointers cause wins or lopsided games.** The dashboard shows what goes together, not what causes what; the judgement is Aubrey's.
+- **Seasons before 1985–86.** Three-point attempts are not fully recorded.
+- **Seasons after 2022–23.** The data ends in June 2023.
+- **Preseason and All-Star games.** The stakeholder's requirement.
+- **Whether games are decided by halftime.** Quarter scores cover about 88% of games and need cleaning; the final margin answers the brief's question.
+- **Individual players.** The data holds team totals only.
+- **Following a single franchise with a team picker.** It answers no framed question; a candidate for Make it yours.
+- **Attendance, TV audience, referees, fouls and game length.** Not part of the four questions; TV audience is not in the data.
