@@ -22,7 +22,7 @@ Source brief: `briefs/stakeholder-email.md`
 
 **Brief question B: do the best three-point shooting teams win more?**
 
-"Best" is measured two ways, kept separate: accuracy (the share of a team's three-point attempts that go in) and volume (three-point attempts per game). On each measure, the best teams are the top five of that season. A team is a franchise, tracked by team id, so a franchise that moved or changed its name stays one team. Questions 4 and 5 count regular-season games only, because every team plays about the same number of them.
+"Best" is measured two ways, kept separate: accuracy (the share of a team's three-point attempts that go in) and volume (three-point attempts per game). On each measure, the best teams are the top five of that season. A team is a franchise, tracked by team id, so a franchise that moved or changed its name stays one team. Questions 4 and 5 count regular-season games only, because every team plays about the same number of them. "The selected season" is one season the reader picks with a filter; it defaults to 2022–23, and the screen names that season's top five teams on each measure.
 
 4. In each season, what share of their games did the top five teams by three-point accuracy win, compared with the rest of the league?
 5. In each season, what share of their games did the top five teams by three-point attempts per game win, compared with the rest of the league?
@@ -88,6 +88,21 @@ One table: `game`, one row per game with both teams. Confirmed by query on 2026-
 Not used: `line_score`, `game_info`, `other_stats`, `officials` and the player and draft tables.
 
 ## Screens and interactions
+
+Four screen sections, one per brief question, in the brief's order. Each gives its answer at a glance. Whether they are tabs, pages or one scroll is decided in `design.md`.
+
+| Screen section | Answers | Framed questions | Filters |
+|---|---|---|---|
+| 1. How far the shift has gone | Brief question A | 1, 2, 3 | None: shows every season of the modern era |
+| 2. Whether three-point shooting wins | Brief question B | 4, 5, 6 | Season: one season, defaults to 2022–23 |
+| 3. Whether games are more lopsided | Brief question C | 7, 8 | None: shows every season of the modern era |
+| 4. Whether the playoffs differ | Brief question D | 9, 10, 11 | Season range: first and last season, defaults to 2013–14 to 2022–23 |
+
+Interactions:
+
+- **Season (section 2).** The reader picks one season of the modern era. The section lists that season's top five teams by three-point accuracy and its top five by three-point attempts per game, each with its measure, games won and games played. The season-by-season answers to questions 4, 5 and 6 do not change with the filter. The 2012–13 season cannot be picked: its regular season is missing from the data.
+- **Season range (section 4).** The reader picks a first and a last season. The answers to questions 10 and 11 pool every game in that range. The season-by-season answer to question 9 does not change with the filter.
+- Both filters offer a fixed list of seasons. No screen has a box for typing SQL or free text.
 
 ## Acceptance criteria
 
