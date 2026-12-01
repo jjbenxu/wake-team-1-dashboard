@@ -27,7 +27,7 @@ Source brief: `briefs/stakeholder-email.md`
 
 **Brief question B: do the best three-point shooting teams win more?**
 
-"Best" is measured two ways, kept separate: accuracy (the share of a team's three-point attempts that go in) and volume (three-point attempts per game). On each measure, the best teams are the top five of that season. A team is a franchise, tracked by team id, so a franchise that moved or changed its name stays one team. Questions 4 and 5 count regular-season games only, because every team plays about the same number of them. "The selected season" is one season the reader picks with a filter; it defaults to 2022–23, and the screen names that season's top five teams on each measure.
+"Best" is measured two ways, kept separate: accuracy (the share of a team's three-point attempts that go in) and volume (three-point attempts per game). On each measure, the best teams are the top five of that season. A team is a franchise, tracked by team id, so a franchise that moved or changed its name stays one team. Wherever a team is named on screen, it carries the name it used in that season (for example Seattle SuperSonics in 2005–06, Oklahoma City Thunder in 2022–23). Questions 4 and 5 count regular-season games only, because every team plays about the same number of them. "The selected season" is one season the reader picks with a filter; it defaults to 2022–23, and the screen names that season's top five teams on each measure.
 
 4. In each season, what share of their games did the top five teams by three-point accuracy win, compared with the rest of the league?
 5. In each season, what share of their games did the top five teams by three-point attempts per game win, compared with the rest of the league?
@@ -120,7 +120,7 @@ Five screen sections: the bottom line first, then one per brief question, in the
 
 Interactions:
 
-- **Season (section 2).** The reader picks one season of the modern era. The section lists that season's top five teams by three-point accuracy and its top five by three-point attempts per game, each with its measure, games won and games played. The season-by-season answers to questions 4, 5 and 6 do not change with the filter. The 2012–13 season cannot be picked: its regular season is missing from the data.
+- **Season (section 2).** The reader picks one season of the modern era. The section lists that season's top five teams by three-point accuracy and its top five by three-point attempts per game, and its bottom five on each measure, each with its measure, games won and games played. The season-by-season answers to questions 4, 5 and 6 do not change with the filter. The 2012–13 season cannot be picked: its regular season is missing from the data.
 - **Season range (section 4).** The reader picks a first and a last season. The answers to questions 10 and 11 pool every game in that range. The season-by-season answer to question 9 does not change with the filter.
 - **The bottom line.** One line per brief question: its headline figures and a one-sentence takeaway in plain words. The takeaways say what goes together with what; none says that three-pointers cause a result or prove one.
 - Both filters offer a fixed list of seasons. No screen has a box for typing SQL or free text.
@@ -155,6 +155,7 @@ Values were read from the database on 2026-11-30. Percentages are to one decimal
 - **AC-24** (question 14): Given the games in scope, when the dashboard opens, then the bottom line is the first section and shows one line per brief question with these figures: A, the three-point share of shots, 3.8% in 1985–86 and 38.8% in 2022–23; B, the 2022–23 win share of the top five teams by accuracy, 58.5%, beside the bottom five, 38.0%; C, the share of games won by 20 points or more, 12.8% in 1985–86 and 15.6% in 2022–23; D, over 2013–14 to 2022–23, the team that made more three-pointers won 67.4% of playoff games and 65.7% of regular-season games.
 - **AC-25** (question 14): Given the bottom line, when the reader changes the season filter or the season range, then no figure in the bottom line changes.
 - **AC-26** (question 14): Given the bottom line, when the reader reads its four takeaways, then each is one sentence, and none contains the words "cause", "causes", "because of", "prove" or "proves".
+- **AC-27** (question 12): Given the season filter, when section 2 loads, then for the selected season it also lists the bottom five teams by accuracy and the bottom five by attempts per game, each with its measure, games won and games played, using the team name from that season. The Data Lead reads the 2022–23 values from the database and adds them before this criterion is tested.
 
 ## Out of scope
 
