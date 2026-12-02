@@ -95,7 +95,7 @@ def test_ac20_no_preseason_or_all_star(engine):
         )
 
     assert count("Pre Season") == 1536
-    assert count("All Star") == 37
+    assert count("All-Star") == 37
 
     # The dashboard counts every regular-season and playoff game, and nothing
     # else: the 44,909 games in scope less 2012-13's 85 playoff games.
