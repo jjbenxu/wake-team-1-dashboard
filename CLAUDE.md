@@ -1,10 +1,10 @@
-# Project: <dashboard name>
+# Project: Three-Point Line Dashboard
 
-<One sentence: who the dashboard is for and the decision it helps them make.>
+A dashboard for Aubrey Lamar, Head of League Operations at Courtside Basketball, to help decide whether to recommend moving the three-point line back at the June 18 rules review.
 
 | | |
 |---|---|
-| Stakeholder | <name and role, from the brief> |
+| Stakeholder | Aubrey Lamar, Head of League Operations, Courtside Basketball |
 | Database | `courtside` on the course server |
 | Spec | `spec.md` (the source of truth for what to build) |
 | Design | `design.md` (each screen as drawn, and the style rules) |
