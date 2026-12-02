@@ -56,8 +56,9 @@ A lopsided game is one won by 20 points or more.
 Aubrey has limited time, so the dashboard also answers all four brief questions in one place.
 
 14. What is the one-line answer to each of the four brief questions, with its headline figures?
+16. Taking the four answers together, which way does the evidence lean on moving the line back, and what figures sit behind that lean?
 
-Questions are numbered in the order they were agreed: 12, 13 and 14 were added after the team's review of the spec, 15 was added later at the Design Lead's request, and questions 1 to 11 keep their numbers.
+Questions are numbered in the order they were agreed: 12, 13 and 14 were added after the team's review of the spec, 15 was added later at the Design Lead's request, 16 was added to give the stakeholder a plain recommendation, and questions 1 to 11 keep their numbers.
 
 ## Metric definitions
 
@@ -84,6 +85,7 @@ Rules that apply to every metric:
 | Win share, bottom five | Games won ÷ games played, pooled over the bottom five teams | One row per season, per measure (accuracy, volume) | Regular season only | `game`: `wl_home`, `wl_away`, plus the bottom five teams |
 | Share of wins that were lopsided, top five and the rest | A group's wins by 20 points or more ÷ all of that group's wins | One row per season, per measure (accuracy, volume), per group (top five, rest of the league) | Regular season only | `game`: `wl_home`, `wl_away`, `pts_home`, `pts_away`, plus the top five teams |
 | Bottom-line figures | The figures already defined in this table, taken at fixed points: the first and latest seasons (1985–86 and 2022–23) and the last ten seasons (2013–14 to 2022–23) | One row per brief question | As each figure defines | As each figure defines |
+| Evidence lean | One comparison for each brief question, taken at fixed points like the bottom-line figures, each pointing toward moving the line back or toward leaving it. **A:** toward moving if the three-point share of shots in 2022–23 is higher than in 2017–18, five seasons earlier. **B:** toward moving if in 2022–23 the top five teams by three-point accuracy won a higher share of their games than the rest of the league and the bottom five won less than half. **C:** toward moving if the share of games won by 20 points or more is higher in 2022–23 than in 1985–86 and higher in the 6-or-more gap band than in the 0-to-2 band. **D:** toward moving if over 2013–14 to 2022–23 the playoff three-point share of shots is higher than the regular-season share and the team that made more three-pointers won a higher share of playoff games than of regular-season games. A tie counts toward leaving it. **Lean:** 3 or 4 of the four toward moving, "leans toward moving the line back"; 3 or 4 toward leaving, "leans toward leaving it"; 2 and 2, "no clear lean" | One lean, from four comparisons | Games in scope; regular season only for B | The figures already defined in this table |
 | Win share of the team that made more three-pointers | Games won by the team with more three-pointers made ÷ games where the two teams made different numbers | One row per season (question 6); one row per season type over the selected seasons (question 10) | Games in scope; games with equal three-pointers made left out | `game`: `fg3m_home`, `fg3m_away`, `pts_home`, `pts_away`, `season_id`, `season_type` |
 | Average winning margin | Average of the winner's points minus the loser's points | One row per season (question 7); one row per three-point gap band (question 8) | Games in scope | `game`: `pts_home`, `pts_away`, `season_id` |
 | Share of lopsided games | Games won by 20 points or more ÷ all games | One row per season (question 7); one row per three-point gap band (question 8); one row per season type over the selected seasons (question 11) | Games in scope | `game`: `pts_home`, `pts_away`, `season_id`, `season_type` |
@@ -114,7 +116,7 @@ Five screen sections: the bottom line first, then one per brief question, in the
 
 | Screen section | Answers | Framed questions | Filters |
 |---|---|---|---|
-| The bottom line (shown first) | All four brief questions | 14 | None: its figures are fixed and do not move with the filters below |
+| The bottom line (shown first) | All four brief questions | 14, 16 | None: its figures are fixed and do not move with the filters below |
 | 1. How far the shift has gone | Brief question A | 1, 2, 3 | None: shows every season of the modern era |
 | 2. Whether three-point shooting wins | Brief question B | 4, 5, 6, 12 | Season: one season, defaults to 2022–23 |
 | 3. Whether games are more lopsided | Brief question C | 7, 8, 13 | None: shows every season of the modern era |
@@ -124,7 +126,7 @@ Interactions:
 
 - **Season (section 2).** The reader picks one season of the modern era. The section lists that season's top five teams by three-point accuracy and its top five by three-point attempts per game, and its bottom five on each measure, each with its measure, games won and games played. The season-by-season answers to questions 4, 5 and 6 do not change with the filter. The 2012–13 season cannot be picked: its regular season is missing from the data.
 - **Season range (section 4).** The reader picks a first and a last season. The answers to questions 10, 11 and 15 pool every game in that range. The season-by-season answer to question 9 does not change with the filter.
-- **The bottom line.** One line per brief question: its headline figures and a one-sentence takeaway in plain words. The takeaways say what goes together with what; none says that three-pointers cause a result or prove one.
+- **The bottom line.** One line per brief question: its headline figures and a one-sentence takeaway in plain words. The takeaways say what goes together with what; none says that three-pointers cause a result or prove one. **The recommendation panel** sits under the four lines: for each brief question it shows whether that question's comparison points toward moving the line back or toward leaving it, with the figures compared, then one sentence that says which way the evidence leans and that the decision is Aubrey's. Its figures are fixed and do not move with either filter.
 - Both filters offer a fixed list of seasons. No screen has a box for typing SQL or free text.
 
 ## Acceptance criteria
@@ -159,12 +161,14 @@ Values were read from the database on 2026-11-30. Percentages are to one decimal
 - **AC-26** (question 14): Given the bottom line, when the reader reads its four takeaways, then each is one sentence, and none contains the words "cause", "causes", "because of", "prove" or "proves".
 - **AC-27** (question 12): Given the season filter, when section 2 loads, then for the selected season it also lists the bottom five teams by accuracy and the bottom five by attempts per game, each with its measure, games won and games played, using the team name from that season. The Data Lead reads the 2022–23 values from the database and adds them before this criterion is tested.
 - **AC-28** (question 15): Given the season range at its default, 2013–14 to 2022–23, when section 4 loads, then it shows the three-point share of shots pooled over every game in the range, playoffs beside regular season: three-pointers were 36.1% of playoff shots (838 games) and 33.9% of regular-season shots (11,979 games); and when the reader sets the range to 1993–94 only, the playoff figure is replaced by a short note that there is nothing to show, with no error and no zero.
+- **AC-29** (question 16): Given the bottom line, when the dashboard opens, then the recommendation panel shows, for each of the four brief questions, whether its comparison points toward moving the line back or toward leaving it, with the figures compared, and one sentence saying which way the evidence leans. Question B points toward moving (top five 58.5% against the rest 48.3%, bottom five 38.0%), question C toward moving (15.6% against 12.8%; 25.1% against 11.8%), and question D toward moving (36.1% against 33.9%; 67.4% against 65.7%). The Data Lead reads the 2017–18 three-point share of shots from the database and adds it, with the lean it gives, before this criterion is tested.
+- **AC-30** (question 16): Given the recommendation panel, when the reader changes the season filter or the season range, then nothing in the panel changes; and its wording contains none of "cause", "causes", "because of", "prove" or "proves" and says that the decision is Aubrey's.
 
 ## Out of scope
 
 - **How far to move the line.** The data records whether a shot was a three-pointer, not its distance.
 - **Predictions of what would happen after a change.** The data describes the past; the 1994–95 to 1996–97 comparison is the nearest evidence.
-- **A verdict worked out by the dashboard.** The bottom line lays the evidence beside what would point each way; the dashboard does not compute "for" or "against". A recommendation panel is a candidate for Make it yours.
+- **A verdict beyond the evidence.** The recommendation panel says which way four fixed comparisons lean, in plain words. It does not weigh one comparison above another, predict what a change would do, or make the decision: that is Aubrey's.
 - **Proof that three-pointers cause wins or lopsided games.** The dashboard shows what goes together, not what causes what; the judgement is Aubrey's.
 - **Seasons before 1985–86.** Three-point attempts are not fully recorded.
 - **Seasons after 2022–23.** The data ends in June 2023.
