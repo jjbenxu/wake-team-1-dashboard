@@ -31,7 +31,6 @@ def load_about():
 # Connect before drawing any page: a missing or placeholder password stops
 # here with a message saying what to fix.
 about = load_about()
-st.sidebar.caption(f"Data: {about.loc[0, 'display_name']}")
 
 pages = [
     st.Page(VIEWS / "bottom_line.py", title="The bottom line", url_path="bottom-line", default=True),
