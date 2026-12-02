@@ -9,8 +9,11 @@ In Make it yours the look is the team's to change: change it here and in
 design.md in the same commit.
 
 Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
-"percent" (12.3%, from a fraction such as 0.123).
+"percent" (12.3%, from a fraction such as 0.123), "decimal" (34.2, one
+decimal, for averages such as attempts per game or points of margin).
 """
+
+import re
 
 import pandas as pd
 import plotly.express as px
@@ -27,8 +30,8 @@ TEXT = "#1F2933"
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
-_D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f"}
-_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}"}
+_D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f", "decimal": ",.1f"}
+_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}", "decimal": "{:,.1f}"}
 
 
 def _kind(kind: str, largest: float) -> str:
@@ -51,23 +54,67 @@ def headline(takeaway: str, note: str = "") -> None:
         st.caption(note)
 
 
-def kpi_row(tiles: list[dict]) -> None:
+# Tile text: Streamlit cuts long text off with "..."; this lets it wrap at
+# spaces instead. The change under the number is plain small gray text (no
+# pill), and `lines` reserves the same label height in every tile so the big
+# numbers sit on one line.
+def _tile_style(lines: int) -> str:
+    return f"""<style>
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
+[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {{
+  white-space: normal !important; overflow: visible !important;
+  text-overflow: clip !important; overflow-wrap: normal !important;
+  word-break: normal !important;
+}}
+[data-testid="stMetricLabel"] {{ min-height: {1.6 * lines:.1f}em; }}
+[data-testid="stMetricDelta"] {{
+  background: transparent !important; padding: 0 !important;
+  color: #6B7280 !important; font-size: 0.85rem !important;
+  height: auto !important; line-height: 1.35 !important;
+}}
+[data-testid="stMetricDelta"] * {{ color: #6B7280 !important; }}
+</style>"""
+
+
+def _no_break(text: str) -> str:
+    """Keep a season such as 1985-86 on one line (a non-breaking hyphen)."""
+    return re.sub(r"(\d{4})-(\d{2})", lambda m: f"{m[1]}‑{m[2]}", text)
+
+
+def kpi_row(tiles: list[dict], caption: str = "") -> None:
     """A row of headline numbers, each against a comparison.
 
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
     year").
+
+    caption: one line above the row for what every tile shares, such as the
+    season, so labels stay short (about 24 characters).
+
+    A tile states a difference, not a verdict: the change is plain small gray
+    text under the number, with no arrow or pill (never green or red). Seasons
+    in it use a non-breaking hyphen, so "1985-86" stays on one line.
     """
+    longest = max(len(tile["label"]) for tile in tiles)
+    st.html(_tile_style(1 if longest <= 24 else 2))
+    if caption:
+        st.caption(caption)
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
             precision = _kind(tile["kind"], float(tile["value"]))
-            delta = sign + _PY[precision].format(abs(float(tile["delta"])))
+            if tile["kind"] == "percent":  # a gap between two percentages is in points
+                delta = sign + f"{abs(float(tile['delta'])) * 100:.1f} pts"
+            else:
+                delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
-                delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+                delta += _no_break(f" {tile['versus']}")
+        column.metric(
+            tile["label"], fmt(tile["value"], tile["kind"]), delta,
+            delta_color="off", delta_arrow="off",
+        )
 
 
 def ranked_bar(
@@ -101,8 +148,63 @@ def ranked_bar(
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
-def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> go.Figure:
-    """Change over time: one line in the accent color, the latest value labeled."""
+def _mark(fig: go.Figure, shade: tuple | None, missing: list | None) -> None:
+    """Optional marks on a time axis: a light labeled band, and missing periods.
+
+    shade: (start, end, label), a band across that stretch of the x axis.
+    missing: x values with no data; each is flagged "Missing from the data".
+    """
+    if shade:
+        start, end, label = shade
+        fig.add_vrect(x0=start, x1=end, fillcolor=NEUTRAL, opacity=0.2,
+                      line_width=0, layer="below")
+        # The label sits above the plot area, so it never covers a line.
+        fig.add_annotation(
+            x=start, y=1, xref="x", yref="paper", text=label, showarrow=False,
+            xanchor="left", yanchor="bottom", font={"size": 12, "color": TEXT},
+        )
+    for x in missing or []:
+        fig.add_vline(x=x, line_dash="dot", line_color=NEUTRAL, line_width=1)
+        # The note sits below the axis labels, clear of them and of the lines.
+        fig.add_annotation(
+            x=x, y=0, xref="x", yref="paper", text="Missing from the data",
+            showarrow=False, xanchor="center", yanchor="top", yshift=-30,
+            font={"size": 11, "color": TEXT},
+        )
+
+
+def _label_axis(fig: go.Figure, xs, tick_label, every: int = 10) -> None:
+    """A time axis that ends where the data ends and names each period.
+
+    tick_label: a function from an x value to the text shown for it, such as
+    1999 -> "1999-00". The axis runs from the first to the last x value and no
+    further, with a named tick every few periods, and hover shows the name.
+    """
+    if tick_label is None:
+        return
+    values = sorted(set(xs))
+    ticks = [x for x in values if (x - values[0]) % every == 0]
+    fig.update_xaxes(
+        range=[values[0] - 0.5, values[-1] + 0.5], autorange=False,
+        tickmode="array", tickvals=ticks, ticktext=[tick_label(x) for x in ticks],
+    )
+    for trace in fig.data:
+        trace.customdata = [tick_label(x) for x in trace.x]
+        trace.hovertemplate = trace.hovertemplate.replace("%{x}", "%{customdata}")
+
+
+def trend_line(
+    df: pd.DataFrame, date: str, value: str, kind: str = "money",
+    shade: tuple | None = None, missing: list | None = None,
+    reference: tuple | None = None, tick_label=None,
+) -> go.Figure:
+    """Change over time: one line in the accent color, the latest value labeled.
+
+    shade and missing: see _mark. A missing period is a gap in the line.
+    reference: (y, label), a thin gray line across the chart with a direct
+    label, such as (0.5, "50%: a coin flip").
+    tick_label: see _label_axis; use it when x is a season's start year.
+    """
     data = df.sort_values(date)
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.line(data, x=date, y=value)
@@ -115,9 +217,65 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
         x=last[date], y=last[value], text=fmt(last[value], kind),
         showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
     )
+    fig.update_traces(connectgaps=False)
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
-    return _house(fig, height=320)
+    _mark(fig, shade, missing)
+    top = 34 if shade else 10
+    if reference:
+        level, text = reference
+        fig.add_hline(
+            y=level, line_color=NEUTRAL, line_width=1, annotation_text=text,
+            annotation_position="bottom right",
+            annotation_font={"size": 12, "color": TEXT},
+        )
+    fig = _house(fig, height=320)
+    fig.update_layout(margin={"t": top, "b": 52 if missing else 0})
+    _label_axis(fig, data[date], tick_label)
+    return fig
+
+
+def compare_lines(
+    df: pd.DataFrame, date: str, value: str, group: str, kind: str = "percent",
+    highlight: str | None = None, shade: tuple | None = None,
+    missing: list | None = None, tick_label=None,
+) -> go.Figure:
+    """Two or three groups over time: the highlighted group in the accent
+    color, the others in neutral gray, every line labeled at its right end
+    with its name and latest value (so color never carries meaning alone).
+
+    group: the column that names each line. highlight: the group the headline
+    is about (the first group, unless named). shade and missing: see _mark.
+    tick_label: see _label_axis; use it when x is a season's start year.
+    """
+    data = df.sort_values(date)
+    focus = highlight if highlight is not None else data.iloc[0][group]
+    d3 = _D3[_kind(kind, data[value].abs().max())]
+    fig = go.Figure()
+    grays = ["#7B838C", NEUTRAL]
+    for name, part in data.groupby(group, sort=False):
+        is_focus = name == focus
+        color = ACCENT if is_focus else grays[len(fig.data) % 2]
+        fig.add_trace(go.Scatter(
+            x=part[date], y=part[value], mode="lines", name=name,
+            line={"color": color, "width": 3 if is_focus else 2},
+            connectgaps=False,
+            hovertemplate=f"{name} %{{x}}: %{{y:{d3}}}<extra></extra>",
+        ))
+        last = part.dropna(subset=[value]).iloc[-1]
+        fig.add_annotation(
+            x=last[date], y=last[value], text=f"{name} {fmt(last[value], kind)}",
+            showarrow=False, xanchor="left", xshift=8,
+            font={"color": ACCENT if is_focus else TEXT, "size": 13},
+        )
+    fig.update_xaxes(title=None, showgrid=False)
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    _mark(fig, shade, missing)
+    fig = _house(fig, height=340)
+    fig.update_layout(margin={"l": 0, "r": 190, "t": 34 if shade else 10,
+                              "b": 52 if missing else 0})
+    _label_axis(fig, data[date], tick_label)
+    return fig
 
 
 def show(fig: go.Figure) -> None:
