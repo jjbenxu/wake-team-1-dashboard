@@ -127,9 +127,57 @@ until the real data is in.
 |    Back if: playoffs show the same pattern.                       |
 |    Leave if: they do not.                                         |
 +------------------------------------------------------------------+
+| (the recommendation panel sits here, under row D; drawn below)    |
++------------------------------------------------------------------+
 Sidebar: page menu only. No filters; figures are fixed.
-Format: tile row, then four rows (st.container), no chart. Q15 sits inside row D, not in a fifth row.
+Format: tile row, then four rows (st.container), then the panel, no chart. Q15 sits inside row D, not in a fifth row.
 ```
+
+**The recommendation panel (question 16, AC-29, AC-30)**: one bordered
+container (`st.container(border=True)`) directly under row D, the last thing
+on the screen, so the reader meets the four lines before the lean.
+
+```
++------------------------------------------------------------------+
+| Recommendation: which way the evidence leans        (subheader)   |
+|                                                                   |
+| A  How far has shot      38.8% in 2022-23 against   Points toward |
+|    shot selection...     33.8% in 2017-18 (all      moving the    |
+|                          games; 1,312 in 2017-18)   line back     |
+| B  Do the best teams     Top five 58.5% against the Points toward |
+|    win more?             rest 48.3%; bottom five    moving the    |
+|                          38.0%, under half          line back     |
+| C  More lopsided?        15.6% against 12.8%;       Points toward |
+|                          25.1% (gap of 6+) against  moving the    |
+|                          11.8% (gap of 0 to 2)      line back     |
+| D  Different in the      Playoff share of shots     Points toward |
+|    playoffs?             36.1% against 33.9%; won   moving the    |
+|                          67.4% against 65.7%        line back     |
+|                                                                   |
+| THE EVIDENCE LEANS TOWARD MOVING THE LINE BACK. All four          |
+| comparisons point toward moving it. The decision is Aubrey's.     |
+|                                                                   |
+| (gray caption, not counted) Background: the last time the line    |
+| moved, 10.3% of shots were threes before the shorter line, 20.2%  |
+| during it and 16.5% after. Playoffs for 1995-96 are missing from  |
+| the data.                                                         |
+| (gray caption) Fixed figures; nothing here changes with a filter. |
+| A tie counts toward leaving it.                                   |
++------------------------------------------------------------------+
+```
+
+- Each row is the comparison's figures and a plain-text label, "Points toward
+  moving the line back" or "Points toward leaving it". Color never carries
+  the label, and no row is red or green.
+- The lean sentence follows the spec's rule: 3 or 4 of the four toward
+  moving, "leans toward moving the line back"; 3 or 4 toward leaving, "leans
+  toward leaving it"; 2 and 2, "shows no clear lean". It is the one bold
+  sentence in the panel and always says the decision is Aubrey's.
+- The shorter-line figures (10.3%, 20.2%, 16.5%) are background and sit
+  outside the count of four. The note that 1995-96 playoffs are missing
+  stays because those seasons fall inside the "during" period.
+- The panel's wording never uses "cause", "causes", "because of", "prove" or
+  "proves" (AC-30). Its figures are fixed: no filter reaches it.
 
 #### 1. How far the shift has gone (Brief question A)
 

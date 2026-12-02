@@ -260,6 +260,58 @@ def bottom_line():
             st.write(takeaway)
             st.caption(f"Points toward moving the line back if: {back}  \n"
                        f"Points toward leaving it if: {leave}")
+    recommendation_panel()
+
+
+# The four comparisons behind the recommendation panel (question 16). The figures
+# are the fixed ones in spec.md (AC-29); "toward" applies the spec's rule for each.
+LEAN_COMPARISONS = [
+    ("A", "How far has shot selection shifted?",
+     "Three-point share of shots: 38.8% in 2022-23 against 33.8% in 2017-18, five seasons "
+     "earlier (all games; 1,312 games in 2017-18).",
+     .388 > .338),
+    ("B", "Do the best three-point teams win more?",
+     "In 2022-23 the top five by accuracy won 58.5% of games against 48.3% for the rest "
+     "of the league; the bottom five won 38.0%, under half.",
+     .585 > .483 and .380 < .5),
+    ("C", "Are games more lopsided?",
+     "Games won by 20+ points: 15.6% in 2022-23 against 12.8% in 1985-86; 25.1% where one "
+     "team made 6 or more threes more, against 11.8% where the gap was 0 to 2.",
+     .156 > .128 and .251 > .118),
+    ("D", "Is the playoff picture different?",
+     "2013-14 to 2022-23: threes were 36.1% of playoff shots against 33.9% in the regular "
+     "season; the team that made more threes won 67.4% of playoff games against 65.7%.",
+     .361 > .339 and .674 > .657),
+]
+
+
+def recommendation_panel():
+    """Under the four lines: which way each comparison points, and which way the evidence leans."""
+    moving = sum(1 for *_, toward in LEAN_COMPARISONS if toward)
+    leaving = len(LEAN_COMPARISONS) - moving
+    if moving >= 3:
+        lean = "leans toward moving the line back"
+    elif leaving >= 3:
+        lean = "leans toward leaving it"
+    else:
+        lean = "shows no clear lean"
+    with st.container(border=True):
+        st.subheader("Recommendation: which way the evidence leans")
+        for letter, question, figures, toward in LEAN_COMPARISONS:
+            name, detail, verdict = st.columns([2, 5, 2])
+            name.markdown(f"**{letter}. {question}**")
+            detail.write(figures)
+            verdict.markdown("**Points toward moving the line back**" if toward
+                             else "**Points toward leaving it**")
+        count = "All four comparisons" if moving == 4 else f"{moving} of the four comparisons"
+        st.markdown(f"**The evidence {lean}.** {count} point toward moving the line back. "
+                    "The decision is Aubrey's.")
+        st.caption("Background, not counted in the lean. The last time the line moved, the share of "
+                   "shots was 10.3% before the shorter line (1991-92 to 1993-94), 20.2% during it "
+                   "(1994-95 to 1996-97) and 16.5% after the line moved back (1997-98 to 1999-00). "
+                   "Playoffs for 1995-96 are missing from the data.")
+        st.caption("Fixed figures: nothing in this panel changes with the season filter or range. "
+                   "A tie counts toward leaving it.")
 
 
 # ---------------------------------------------------------------------------
