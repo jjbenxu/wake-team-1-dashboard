@@ -118,7 +118,8 @@ Format: tile row, then four rows (st.container), no chart.
 |     (ranked_bar, percent: during 20.2% / after 16.5% / before 10.3%)|
 +------------------------------------------------------------------+
 Sidebar: page menu. No filters (all 37 seasons shown).
-Band label on the charts: "Shorter line, 1994-95 to 1996-97".
+Band label on the charts: "Shorter line, 1994-95 to 1996-97", written above
+the plot area so it never covers a line.
 ```
 
 #### 2. Whether three-point shooting wins (Brief question B)
@@ -184,8 +185,8 @@ Sidebar: page menu. No filters (all 37 seasons shown).
 +------------------------------------------------------------------+
 | [39.3% playoff 3-pt share] [67.4% playoff win share] [20.0% lopsided]|
 |  vs 38.7% regular season    vs 65.7% regular season  vs 16.0%     |
-|  (all three tiles follow the season range; 39.3% and 38.7% are   |
-|   2022-23 only, placeholders until the range figure is computed)  |
+|  (all three tiles follow the season range; the first is pooled    |
+|   over the range. spec.md must define it: Spec Lead to add)       |
 +------------------------------------------------------------------+
 | Q9  Share of shots: playoffs vs regular season (compare_lines)    |
 |     |  Accuracy: playoffs vs regular season (compare_lines)       |
@@ -258,6 +259,8 @@ the chart with the team before building it, and add a row here.
 
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
   with separators (1,234); percentages to one decimal (12.3%); averages such as attempts per game or points of margin to one decimal (34.2).
+- A tile's change against its comparison, when both are percentages, is
+  written in points: "+35.0 pts", not "+35.0%".
 - Bars start at zero.
 
 ### Color

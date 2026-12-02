@@ -65,7 +65,10 @@ def kpi_row(tiles: list[dict]) -> None:
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
             precision = _kind(tile["kind"], float(tile["value"]))
-            delta = sign + _PY[precision].format(abs(float(tile["delta"])))
+            if tile["kind"] == "percent":  # a gap between two percentages is in points
+                delta = sign + f"{abs(float(tile['delta'])) * 100:.1f} pts"
+            else:
+                delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
         column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
@@ -110,10 +113,12 @@ def _mark(fig: go.Figure, shade: tuple | None, missing: list | None) -> None:
     """
     if shade:
         start, end, label = shade
-        fig.add_vrect(
-            x0=start, x1=end, fillcolor=NEUTRAL, opacity=0.2, line_width=0,
-            layer="below", annotation_text=label, annotation_position="top left",
-            annotation_font={"size": 12, "color": TEXT},
+        fig.add_vrect(x0=start, x1=end, fillcolor=NEUTRAL, opacity=0.2,
+                      line_width=0, layer="below")
+        # The label sits above the plot area, so it never covers a line.
+        fig.add_annotation(
+            x=start, y=1, xref="x", yref="paper", text=label, showarrow=False,
+            xanchor="left", yanchor="bottom", font={"size": 12, "color": TEXT},
         )
     for x in missing or []:
         fig.add_vline(
@@ -150,6 +155,7 @@ def trend_line(
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     _mark(fig, shade, missing)
+    top = 34 if shade else 10
     if reference:
         level, text = reference
         fig.add_hline(
@@ -157,7 +163,9 @@ def trend_line(
             annotation_position="bottom right",
             annotation_font={"size": 12, "color": TEXT},
         )
-    return _house(fig, height=320)
+    fig = _house(fig, height=320)
+    fig.update_layout(margin={"t": top})
+    return fig
 
 
 def compare_lines(
@@ -196,7 +204,7 @@ def compare_lines(
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     _mark(fig, shade, missing)
     fig = _house(fig, height=340)
-    fig.update_layout(margin={"l": 0, "r": 190, "t": 10, "b": 0})
+    fig.update_layout(margin={"l": 0, "r": 190, "t": 34 if shade else 10, "b": 0})
     return fig
 
 
