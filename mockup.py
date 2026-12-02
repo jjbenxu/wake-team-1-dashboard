@@ -54,12 +54,12 @@ lopsided = curve({1985: .128, 2022: .156}, .007)
 win = {
     "accuracy": {
         "Top five": curve({1985: .52, 2015: .688, 2022: .585}, .02),
-        "Rest of league": curve({1985: .49, 2015: .462, 2022: .483}, .006),
+        "All other teams": curve({1985: .49, 2015: .462, 2022: .483}, .006),
         "Bottom five": curve({1985: .46, 2015: .459, 2022: .38}, .02),
     },
     "attempts": {
         "Top five": curve({1985: .51, 2015: .637, 2022: .571}, .02),
-        "Rest of league": curve({1985: .495, 2015: .473, 2022: .486}, .006),
+        "All other teams": curve({1985: .495, 2015: .473, 2022: .486}, .006),
         "Bottom five": curve({1985: .48, 2015: .483, 2022: .488}, .02),
     },
 }
@@ -67,11 +67,11 @@ win = {
 wins20 = {
     "accuracy": {
         "Top five": curve({1985: .12, 2015: .17, 2022: .167}, .01),
-        "Rest of league": curve({1985: .125, 2015: .134, 2022: .154}, .006),
+        "All other teams": curve({1985: .125, 2015: .134, 2022: .154}, .006),
     },
     "attempts": {
         "Top five": curve({1985: .125, 2015: .18, 2022: .171}, .01),
-        "Rest of league": curve({1985: .125, 2015: .132, 2022: .153}, .006),
+        "All other teams": curve({1985: .125, 2015: .132, 2022: .153}, .006),
     },
 }
 # Playoffs: a little different from the regular season; blank where no playoffs.
@@ -104,17 +104,19 @@ def one(series: pd.Series) -> pd.DataFrame:
 
 def season_lines(series: pd.Series, kind: str = "percent", reference=None):
     charts.show(charts.trend_line(one(series), "Season", "Value", kind=kind,
-                                  missing=MISSING, reference=reference))
+                                  missing=MISSING, reference=reference,
+                                  tick_label=label))
 
 
 def season_band(series: pd.Series, kind: str = "percent"):
     charts.show(charts.trend_line(one(series), "Season", "Value", kind=kind,
-                                  shade=SHORT_LINE, missing=MISSING))
+                                  shade=SHORT_LINE, missing=MISSING, tick_label=label))
 
 
 def groups(series_by_group: dict, highlight: str, kind: str = "percent"):
     charts.show(charts.compare_lines(long(series_by_group), "Season", "Value", "Group",
-                                     kind=kind, highlight=highlight, missing=MISSING))
+                                     kind=kind, highlight=highlight, missing=MISSING,
+                                     tick_label=label))
 
 
 def banner():
@@ -305,8 +307,8 @@ def wins():
     seasons = [y for y in YEARS if y != 2012]
     year = st.sidebar.selectbox("Season", seasons[::-1], format_func=label, index=0)
     i = YEARS.index(year)
-    top_a, rest_a, bot_a = (win["accuracy"][g][year] for g in ("Top five", "Rest of league", "Bottom five"))
-    top_v, rest_v = win["attempts"]["Top five"][year], win["attempts"]["Rest of league"][year]
+    top_a, rest_a, bot_a = (win["accuracy"][g][year] for g in ("Top five", "All other teams", "Bottom five"))
+    top_v, rest_v = win["attempts"]["Top five"][year], win["attempts"]["All other teams"][year]
     charts.headline(
         f"In {label(year)} the top five three-point teams by accuracy won {fmt(top_a, 'percent')} of "
         f"their games, the rest of the league {fmt(rest_a, 'percent')}.",
@@ -314,21 +316,24 @@ def wins():
         "pooled over the group.")
     charts.kpi_row(caption=f"Win share in {label(year)}, regular season; the last tile counts the regular season and playoffs.", tiles=[
         {"label": "Top five by accuracy", "value": top_a, "kind": "percent",
-         "delta": top_a - rest_a, "versus": f"vs {fmt(rest_a, 'percent')} rest of league"},
+         "delta": top_a - rest_a, "versus": f"vs {fmt(rest_a, 'percent')} all other teams"},
         {"label": "Top five by attempts", "value": top_v, "kind": "percent",
-         "delta": top_v - rest_v, "versus": f"vs {fmt(rest_v, 'percent')} rest of league"},
+         "delta": top_v - rest_v, "versus": f"vs {fmt(rest_v, 'percent')} all other teams"},
         {"label": "Bottom five by accuracy", "value": bot_a, "kind": "percent",
-         "delta": bot_a - rest_a, "versus": f"vs {fmt(rest_a, 'percent')} rest of league"},
+         "delta": bot_a - rest_a, "versus": f"vs {fmt(rest_a, 'percent')} all other teams"},
         {"label": "Team with more threes", "value": more3_win[year], "kind": "percent",
          "delta": more3_win[year] - .428, "versus": "vs 42.8% in 1985-86"},
     ])
     charts.headline("The best three-point shooters have won more than the rest, and the worst less",
-                    "Win share by season: top five, rest of the league and bottom five by three-point "
-                    "accuracy. Regular season. Questions 4 and 12. Does not follow the Season filter.")
+                    "Win share by season: top five, all other teams and bottom five by three-point "
+                    "accuracy. All other teams = every team outside the top five, the bottom five "
+                    "included. Regular season. Questions 4 and 12. Does not follow the Season filter.")
     groups(win["accuracy"], "Top five")
-    charts.headline("The pattern is similar for the teams that attempt the most threes",
-                    "Win share by season: top five, rest and bottom five by three-point attempts per "
-                    "game. Regular season. Questions 5 and 12. Does not follow the Season filter.")
+    charts.headline("Teams that attempt the most threes win more, but those that attempt the "
+                    "fewest do not win less",
+                    "Win share by season: top five, all other teams and bottom five by three-point "
+                    "attempts per game. All other teams = every team outside the top five, the "
+                    "bottom five included. Regular season. Questions 5 and 12. Does not follow the Season filter.")
     groups(win["attempts"], "Top five")
     t = team_tables(year)
     charts.headline(f"The teams behind the {label(year)} figures",
@@ -384,7 +389,8 @@ def lopsided_page():
         "Share won by 20+": [.251, .142, .118]})
     charts.show(charts.ranked_bar(bands, "Gap in threes made", "Share won by 20+", kind="percent"))
     charts.headline("Top five three-point teams win by 20+ a little more often than the rest",
-                    "Share of each group's wins that were by 20+ points. Regular season. Question 13.")
+                    "Share of each group's wins that were by 20+ points. All other teams = every team "
+                    "outside the top five. Regular season. Question 13.")
     left, right = st.columns(2)
     with left:
         st.markdown("**By accuracy**")
