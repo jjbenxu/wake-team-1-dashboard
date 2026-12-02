@@ -59,6 +59,7 @@ with one caption under it (metric, period, filters).
 | Should the three-point line move back?                            |
 | Courtside Basketball · Prepared for Aubrey Lamar · Rules review,  |
 | June 18                                                           |
+| Database: courtside                                               |
 | [i] Regular season and playoff games only, 1985-86 to 2022-23.    |
 |     Preseason and All-Star games excluded.                        |
 |                                                                   |
@@ -89,6 +90,8 @@ with one caption under it (metric, period, filters).
 +------------------------------------------------------------------+
 Sidebar: page menu only. Look is the team's, from Make it yours.
 Every figure on the cover comes from spec.md (AC-24, AC-22, AC-6, AC-12).
+Card 3 carries the note "Measured by final margin; the data does not show
+when a game was decided."
 The cover gives no recommendation and no verdict; the placeholder stays
 until the real data is in.
 ```
@@ -269,8 +272,9 @@ change, with this file updated in the same commit.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
   show the most recent complete period.
 - The cover page, where the app opens, is the exception to the rules above:
-  it shows the title, who it is prepared for and the review date, the scope
-  note, one card for each of the brief's three claims (the claim in the
+  it must show the database's name ("Database: courtside") and the
+  stakeholder brief, word for word (course requirement). It also shows the
+  title, who it is prepared for and the review date, the scope note, one card for each of the brief's three claims (the claim in the
   brief's words, a spec.md figure, the placeholder "Verdict comes from the
   real data", and a link to its section), links to every section, and the
   stakeholder brief, word for word and always visible. It needs no takeaway,

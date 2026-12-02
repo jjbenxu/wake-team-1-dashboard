@@ -140,11 +140,13 @@ def banner():
 VERDICT_PLACEHOLDER = "Verdict comes from the real data"
 
 
-def claim_card(claim: str, figure: str, page_key: str, link_label: str) -> None:
+def claim_card(claim: str, figure: str, page_key: str, link_label: str, note: str = "") -> None:
     """One claim from the brief: its words, a spec figure, a verdict placeholder, a link."""
     with st.container(border=True):
         st.markdown(f"**{claim}**")
         st.write(figure)
+        if note:
+            st.caption(note)
         st.caption(VERDICT_PLACEHOLDER)
         st.page_link(PAGES[page_key], label=link_label)
 
@@ -153,6 +155,7 @@ def cover():
     banner()
     st.title("Should the three-point line move back?")
     st.caption("Courtside Basketball · Prepared for Aubrey Lamar · Rules review, June 18")
+    st.caption("Database: courtside")
     st.info("Regular season and playoff games only, 1985-86 to 2022-23. "
             "Preseason and All-Star games excluded.")
     st.subheader("The three claims behind the proposal")
@@ -169,7 +172,8 @@ def cover():
     with three_col:
         claim_card("Too many games are decided early",
                    "Games won by 20 or more points were 12.8% of games in 1985-86 and 15.6% in 2022-23.",
-                   "lopsided", "3. Whether games are more lopsided")
+                   "lopsided", "3. Whether games are more lopsided",
+                   note="Measured by final margin; the data does not show when a game was decided.")
     st.subheader("Go to a section")
     links = st.columns(5)
     for column, (key, text) in zip(links, [
