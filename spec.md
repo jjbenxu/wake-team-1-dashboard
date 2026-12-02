@@ -17,7 +17,7 @@ Source brief: `briefs/stakeholder-email.md`
 
 ## Framed questions
 
-"The modern era" is the 1985–86 season through the 2022–23 season, 38 seasons, counting regular-season and playoff games only. 1985–86 is the first season in which every game records three-point attempts. Two gaps in the data sit inside it: the 2012–13 regular season is missing (only its 85 playoff games are present), and five seasons have no playoff games (1993–94, 1995–96, 1999–00, 2001–02, 2005–06). Season-by-season figures leave 2012–13 out and mark it as missing, so they show 37 seasons; figures pooled over several seasons use every game in scope.
+"The modern era" is the 1985–86 season through the 2022–23 season, 38 seasons, counting regular-season and playoff games only. 1985–86 is the first season in which every game records three-point attempts. Two gaps in the data sit inside it: the 2012–13 regular season is missing (only its 85 playoff games are present), and the playoff games of five seasons are missing (1993–94, 1995–96, 1999–00, 2001–02, 2005–06). Season-by-season figures leave 2012–13 out and mark it as missing, so they show 37 seasons; figures pooled over several seasons use every game in scope.
 
 **Brief question A: how has shot selection shifted over the modern era?**
 
