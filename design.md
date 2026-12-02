@@ -19,7 +19,7 @@ the cover), then sections 1 to 4.
 
 | Q | Question | Chart | Why |
 |---|---|---|---|
-| 1 | 3-pt share of shots; 3s attempted per team per game | Two line charts (`trend_line`), with the 1994-95 to 1996-97 shorter-line seasons shaded and labeled; 2012-13 marked missing | Change over time |
+| 1 | 3-pt share of shots; 3s attempted per team per game | Two line charts (`trend_line`), with the 1994-95 to 1996-97 seasons shaded and labeled "League moved the line in, 1994-95 to 1996-97"; 2012-13 marked missing | Change over time |
 | 2 | 3-pt accuracy; share of points from 3s | Two line charts (`trend_line`), same shading and missing mark | Change over time |
 | 3 | Share of shots before, during and after the shorter line | Three horizontal bars (`ranked_bar`, percent), "during" in the accent color | Three periods compared |
 | 4, 12 | Win share, top five by accuracy vs the rest vs the bottom five | One chart, three lines (`compare_lines`), top five in the accent color | Change over time |
@@ -29,7 +29,7 @@ the cover), then sections 1 to 4.
 | 7 | Average winning margin; share of games won by 20+ | Two line charts (`trend_line`) | Change over time |
 | 8 | Margin and lopsided share by 3-point gap band | Three horizontal bars of the lopsided share (`ranked_bar`, percent), average margin in each label | Three bands compared |
 | 13 | Share of wins by 20+, top five vs the rest | Two charts (accuracy, attempts), two lines each (`compare_lines`) | Change over time |
-| 9 | Playoffs vs regular season: share of shots; accuracy | Two charts, two lines each (`compare_lines`); seasons with no playoffs are gaps | Change over time |
+| 9 | Playoffs vs regular season: share of shots; accuracy | Two charts, two lines each (`compare_lines`); playoff seasons missing from the data (1993-94, 1995-96, 1999-00, 2001-02, 2005-06) are gaps, flagged "Missing from the data"; band shown | Change over time |
 | 10 | Win share of the team that made more 3s, playoffs vs regular season | Two horizontal bars (`ranked_bar`, percent) | Two groups compared |
 | 11 | Share of games won by 20+, playoffs vs regular season | Two horizontal bars (`ranked_bar`, percent) | Two groups compared |
 | 14 | One-line answer to each brief question | Four rows: question, figures, one-sentence takeaway (no chart) | Words and exact figures at a glance |
@@ -56,12 +56,44 @@ with one caption under it (metric, period, filters).
 
 ```
 +------------------------------------------------------------------+
-| Courtside Basketball: the three-point line                        |
+| Should the three-point line move back?                            |
+| Courtside Basketball · Prepared for Aubrey Lamar · Rules review,  |
+| June 18                                                           |
 | Database: courtside                                               |
+| [i] Regular season and playoff games only, 1985-86 to 2022-23.    |
+|     Preseason and All-Star games excluded.                        |
 |                                                                   |
-| [the stakeholder brief, word for word]                            |
+| The three claims behind the proposal                              |
+| +-----------------+ +-----------------+ +-----------------+       |
+| | Over-reliant on | | Clubs cannot    | | Too many games  |       |
+| | the long-range  | | succeed without | | are decided     |       |
+| | shot            | | it              | | early           |       |
+| | 3.8% of shots   | | Top five by     | | Won by 20+:     |       |
+| | in 1985-86,     | | accuracy won    | | 12.8% in        |       |
+| | 38.8% in 2022-23| | 58.5%; bottom   | | 1985-86, 15.6%  |       |
+| |                 | | five 38.0%;     | | in 2022-23      |       |
+| |                 | | bottom five by  | |                 |       |
+| |                 | | attempts 48.8%  | |                 |       |
+| | Verdict comes   | | Verdict comes   | | Verdict comes   |       |
+| | from the real   | | from the real   | | from the real   |       |
+| | data            | | data            | | data            |       |
+| | > Section 1     | | > Section 2     | | > Section 3     |       |
+| +-----------------+ +-----------------+ +-----------------+       |
+|                                                                   |
+| Go to a section                                                   |
+| > The bottom line  > 1  > 2  > 3  > 4   (st.page_link, real menu) |
+|                                                                   |
+| The stakeholder brief                                             |
+| +---------------------------------------------------------------+ |
+| | [the brief, word for word, always visible, no expander]       | |
+| +---------------------------------------------------------------+ |
 +------------------------------------------------------------------+
 Sidebar: page menu only. Look is the team's, from Make it yours.
+Every figure on the cover comes from spec.md (AC-24, AC-22, AC-6, AC-12).
+Card 3 carries the note "Measured by final margin; the data does not show
+when a game was decided."
+The cover gives no recommendation and no verdict; the placeholder stays
+until the real data is in.
 ```
 
 #### The bottom line (first screen after the cover)
@@ -77,26 +109,83 @@ Sidebar: page menu only. Look is the team's, from Make it yours.
 |                                         vs 65.7% regular season   |
 +------------------------------------------------------------------+
 | A  How far has shot selection shifted?        (Q14, from Q1)      |
-|    38.8% of shots in 2022-23, up from 3.8% in 1985-86.            |
-|    Points toward moving the line back if: the share keeps rising. |
-|    Points toward leaving it if: it has levelled off.              |
+|    38.8% of shots in 2022-23, up from 3.8% in 1985-86 and from    |
+|    33.8% in 2017-18.                                              |
+|    Points toward moving the line back if: the 2022-23 share is    |
+|    higher than the 2017-18 share.                                 |
+|    Points toward leaving it if: it is the same or lower.          |
 | B  Do the best three-point teams win more?    (Q14, from Q4, Q12) |
-|    58.5% for the top five by accuracy vs 38.0% for the bottom.    |
-|    Back if: best win clearly more, worst clearly less.            |
-|    Leave if: poor shooters win about as often as everyone.        |
+|    58.5% for the top five by accuracy vs 48.3% for the rest; the  |
+|    bottom five won 38.0%.                                         |
+|    Back if: the top five won a higher share than the rest AND the |
+|    bottom five won less than half.                                |
+|    Leave if: either part fails (a tie counts toward leaving).     |
 | C  Are games more lopsided?                   (Q14, from Q7)      |
-|    15.6% won by 20+ in 2022-23, up from 12.8% in 1985-86.         |
-|    Back if: more common, most where one team out-shoots the other.|
-|    Leave if: no more common than before.                          |
+|    15.6% won by 20+ in 2022-23, up from 12.8% in 1985-86; 25.1%   |
+|    where one team made 6+ more threes vs 11.8% for a gap of 0-2.  |
+|    Back if: the 20+ share is higher in 2022-23 than in 1985-86    |
+|    AND higher in the 6+ gap band than in the 0-to-2 band.         |
+|    Leave if: either part fails (a tie counts toward leaving).     |
 | D  Is the playoff picture different?          (Q14, from Q10)     |
 |    2013-14 to 2022-23: team with more 3s won 67.4% of playoff     |
-|    games, 65.7% of regular-season games.                          |
-|    Back if: playoffs show the same pattern.                       |
-|    Leave if: they do not.                                         |
+|    games, 65.7% of regular-season games (Q10); 3s were 36.1% of   |
+|    playoff shots, 33.9% of regular-season shots (Q15, AC-24).     |
+|    Back if: the playoff share of shots is higher AND the team     |
+|    with more 3s won a higher share of playoff than regular-season |
+|    games.                                                         |
+|    Leave if: either part fails (a tie counts toward leaving).     |
++------------------------------------------------------------------+
+| (the recommendation panel sits here, under row D; drawn below)    |
 +------------------------------------------------------------------+
 Sidebar: page menu only. No filters; figures are fixed.
-Format: tile row, then four rows (st.container), no chart.
+Format: tile row, then four rows (st.container), then the panel, no chart. Q15 sits inside row D, not in a fifth row.
 ```
+
+**The recommendation panel (question 16, AC-29, AC-30)**: one bordered
+container (`st.container(border=True)`) directly under row D, the last thing
+on the screen, so the reader meets the four lines before the lean.
+
+```
++------------------------------------------------------------------+
+| Recommendation: which way the evidence leans        (subheader)   |
+|                                                                   |
+| A  How far has shot      38.8% in 2022-23 against   Points toward |
+|    shot selection...     33.8% in 2017-18 (all      moving the    |
+|                          games; 1,312 in 2017-18)   line back     |
+| B  Do the best teams     Top five 58.5% against the Points toward |
+|    win more?             rest 48.3%; bottom five    moving the    |
+|                          38.0%, under half          line back     |
+| C  More lopsided?        15.6% against 12.8%;       Points toward |
+|                          25.1% (gap of 6+) against  moving the    |
+|                          11.8% (gap of 0 to 2)      line back     |
+| D  Different in the      Playoff share of shots     Points toward |
+|    playoffs?             36.1% against 33.9%; won   moving the    |
+|                          67.4% against 65.7%        line back     |
+|                                                                   |
+| THE EVIDENCE LEANS TOWARD MOVING THE LINE BACK. All four          |
+| comparisons point toward moving it. The decision is Aubrey's.     |
+|                                                                   |
+| (gray caption, not counted) Background: the last time the line    |
+| moved, 10.3% of shots were threes before the shorter line, 20.2%  |
+| during it and 16.5% after. Playoffs for 1993-94, 1995-96 and      |
+| 1999-00 are missing from the data.                                |
+| (gray caption) Fixed figures; nothing here changes with a filter. |
+| A tie counts toward leaving it.                                   |
++------------------------------------------------------------------+
+```
+
+- Each row is the comparison's figures and a plain-text label, "Points toward
+  moving the line back" or "Points toward leaving it". Color never carries
+  the label, and no row is red or green.
+- The lean sentence follows the spec's rule: 3 or 4 of the four toward
+  moving, "leans toward moving the line back"; 3 or 4 toward leaving, "leans
+  toward leaving it"; 2 and 2, "shows no clear lean". It is the one bold
+  sentence in the panel and always says the decision is Aubrey's.
+- The shorter-line figures (10.3%, 20.2%, 16.5%) are background and sit
+  outside the count of four. The note that the playoffs for 1993-94, 1995-96
+  and 1999-00 are missing stays: each of the three periods lacks one year.
+- The panel's wording never uses "cause", "causes", "because of", "prove" or
+  "proves" (AC-30). Its figures are fixed: no filter reaches it.
 
 #### 1. How far the shift has gone (Brief question A)
 
@@ -118,8 +207,11 @@ Format: tile row, then four rows (st.container), no chart.
 |     (ranked_bar, percent: during 20.2% / after 16.5% / before 10.3%)|
 +------------------------------------------------------------------+
 Sidebar: page menu. No filters (all 37 seasons shown).
-Band label on the charts: "Shorter line, 1994-95 to 1996-97", written above
-the plot area so it never covers a line.
+Band label on EVERY trend chart in the dashboard (all sections): "League moved the line in,
+1994-95 to 1996-97", written above the plot area so it never covers a line.
+Confirmed 3-point attempts per team per game: 9.9 (1993-94), 15.3 (1994-95),
+16.8 (1996-97), 12.7 (1997-98).
+Q3 carries a note: the playoffs for 1993-94 (before), 1995-96 (during) and 1999-00 (after) are missing from the data.
 ```
 
 #### 2. Whether three-point shooting wins (Brief question B)
@@ -183,14 +275,16 @@ Sidebar: page menu. No filters (all 37 seasons shown).
 | TAKEAWAY: Over 2013-14 to 2022-23 the team with more threes won   |
 | 67.4% of playoff games and 65.7% of regular-season games.         |
 +------------------------------------------------------------------+
-| [39.3% playoff 3-pt share] [67.4% playoff win share] [20.0% lopsided]|
-|  vs 38.7% regular season    vs 65.7% regular season  vs 16.0%     |
+| [36.1% playoff 3-pt share] [67.4% playoff win share] [20.0% lopsided]|
+|  vs 33.9% regular season    vs 65.7% regular season  vs 16.0%     |
 |  (all three tiles follow the season range; the first is pooled    |
-|   over the range. spec.md must define it: Spec Lead to add)       |
+|   over the range; AC-28 gives 36.1% vs 33.9% for 2013-14 to 2022-23)|
 +------------------------------------------------------------------+
 | Q9  Share of shots: playoffs vs regular season (compare_lines)    |
 |     |  Accuracy: playoffs vs regular season (compare_lines)       |
-|     (seasons with no playoffs are gaps; does not follow filter)   |
+|     (playoff seasons "Missing from the data" are gaps, flagged by  |
+|      dotted lines and one note below the axis; band on both; a    |
+|      note says 1995-96 playoffs are missing; ignores the filter)  |
 +------------------------------------------------------------------+
 | Q10 Win share of team with more 3s    | Q11 Share won by 20+      |
 |     (ranked_bar, percent: playoffs,   |     (ranked_bar, percent: |
@@ -234,8 +328,14 @@ change, with this file updated in the same commit.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
   show the most recent complete period.
 - The cover page, where the app opens, is the exception to the rules above:
-  it shows the database's name and the stakeholder brief, word for word, and
-  needs no takeaway, headline numbers, or filters. How it looks is the
+  it must show the database's name ("Database: courtside") and the
+  stakeholder brief, word for word (course requirement). It also shows the
+  title, who it is prepared for and the review date, the scope note, one card for each of the brief's three claims (the claim in the
+  brief's words, a spec.md figure, the placeholder "Verdict comes from the
+  real data", and a link to its section), links to every section, and the
+  stakeholder brief, word for word and always visible. It needs no takeaway,
+  no recommendation and no filters, and links use the app's real page
+  navigation (`st.page_link`). How it looks is the
   team's, from Make it yours.
 
 ### Choosing a chart
@@ -275,6 +375,12 @@ the chart with the team before building it, and add a row here.
   with a label every ten seasons, and ends at the last season with data
   (`tick_label` on `trend_line` and `compare_lines`). The "Missing from the
   data" note sits below the season labels with clear space between them.
+- **Rule for the real build: never interpolate a missing season.** A season
+  with no data (2012-13 regular season; playoffs for 1993-94, 1995-96,
+  1999-00, 2001-02, 2005-06) is always a gap in the line, marked "Missing
+  from the data". Do not fill it by drawing across it, averaging its
+  neighbors, or carrying a value forward, and do not call it "no playoffs".
+  (The mockup's made-up numbers may fill gaps; the build must not.)
 
 ### Color
 

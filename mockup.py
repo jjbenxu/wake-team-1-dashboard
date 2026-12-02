@@ -21,7 +21,11 @@ st.set_page_config(page_title="Courtside: the three-point line", layout="wide")
 YEARS = [y for y in range(1985, 2023)]  # 2012 is in the list; its values are blank
 MISSING = [2012]
 NO_PLAYOFFS = [1993, 1995, 1999, 2001, 2005]
-SHORT_LINE = (1993.5, 1996.5, "Shorter line, 1994-95 to 1996-97")
+SHORT_LINE = (1993.5, 1996.5, "League moved the line in, 1994-95 to 1996-97")
+# Missing from the data: playoffs for these seasons (1993-94, 1995-96, 1999-00,
+# 2001-02, 2005-06) and the whole 2012-13 season, which has no regular season either.
+MISSING_NOTE = ("Missing from the data: playoffs 1993-94, 1995-96, 1999-00, 2001-02, 2005-06; "
+                "regular season 2012-13")
 rng = np.random.default_rng(6020)
 
 
@@ -43,6 +47,10 @@ def curve(anchors: dict, noise: float = 0.0) -> pd.Series:
 share = curve({1985: .038, 1991: .09, 1993: .115, 1994: .18, 1995: .21, 1996: .215,
                1997: .17, 1999: .165, 2005: .18, 2010: .22, 2015: .28, 2019: .36, 2022: .388})
 attempts = share * 88.0
+# Confirmed three-point attempts per team per game (Adan): 9.9 in 1993-94, 15.3 in
+# 1994-95, 16.8 in 1996-97, 12.7 in 1997-98. 1995-96 sits between its neighbors.
+for _year, _value in {1993: 9.9, 1994: 15.3, 1995: 16.05, 1996: 16.8, 1997: 12.7}.items():
+    attempts[_year] = _value
 accuracy = curve({1985: .286, 1990: .33, 1994: .355, 1999: .345, 2010: .355, 2022: .360}, .003)
 avg_pts = pd.Series(np.interp(YEARS, [1985, 2022], [110, 112]), index=YEARS)
 pts_share = 3 * attempts * accuracy / avg_pts
@@ -74,7 +82,7 @@ wins20 = {
         "All other teams": curve({1985: .125, 2015: .132, 2022: .153}, .006),
     },
 }
-# Playoffs: a little different from the regular season; blank where no playoffs.
+# Playoffs: a little different from the regular season; blank where the playoff games are missing.
 po_share = (share + rng.normal(0.004, .004, len(YEARS))).where(~share.isna())
 po_share[2022] = .393
 rs_share = share.copy()
@@ -82,8 +90,8 @@ rs_share[2022] = .387
 po_acc = accuracy - .005
 po_acc[2022], rs_acc = .351, accuracy.copy()
 rs_acc[2022] = .361
-for y in NO_PLAYOFFS:
-    for s in (po_share, rs_share, po_acc, rs_acc):
+for y in NO_PLAYOFFS:  # only the playoff lines have gaps; those regular seasons are in the data
+    for s in (po_share, po_acc):
         s[y] = np.nan
 po_win = (more3_win + rng.normal(.01, .03, len(YEARS))).where(~more3_win.isna())
 po_lop = (lopsided + rng.normal(.03, .03, len(YEARS))).clip(.05).where(~lopsided.isna())
@@ -104,7 +112,7 @@ def one(series: pd.Series) -> pd.DataFrame:
 
 def season_lines(series: pd.Series, kind: str = "percent", reference=None):
     charts.show(charts.trend_line(one(series), "Season", "Value", kind=kind,
-                                  missing=MISSING, reference=reference,
+                                  shade=SHORT_LINE, missing=MISSING, reference=reference,
                                   tick_label=label))
 
 
@@ -113,10 +121,13 @@ def season_band(series: pd.Series, kind: str = "percent"):
                                   shade=SHORT_LINE, missing=MISSING, tick_label=label))
 
 
-def groups(series_by_group: dict, highlight: str, kind: str = "percent"):
+def groups(series_by_group: dict, highlight: str, kind: str = "percent", playoffs: bool = False):
+    """playoffs: the chart has a playoff line, so the missing playoff seasons are flagged too."""
+    missing = sorted(MISSING + NO_PLAYOFFS) if playoffs else MISSING
     charts.show(charts.compare_lines(long(series_by_group), "Season", "Value", "Group",
-                                     kind=kind, highlight=highlight, missing=MISSING,
-                                     tick_label=label))
+                                     kind=kind, highlight=highlight, shade=SHORT_LINE,
+                                     missing=missing, tick_label=label,
+                                     missing_note=MISSING_NOTE if playoffs else None))
 
 
 def banner():
@@ -126,12 +137,56 @@ def banner():
 # ---------------------------------------------------------------------------
 # Cover
 # ---------------------------------------------------------------------------
+VERDICT_PLACEHOLDER = "Verdict comes from the real data"
+
+
+def claim_card(claim: str, figure: str, page_key: str, link_label: str, note: str = "") -> None:
+    """One claim from the brief: its words, a spec figure, a verdict placeholder, a link."""
+    with st.container(border=True):
+        st.markdown(f"**{claim}**")
+        st.write(figure)
+        if note:
+            st.caption(note)
+        st.caption(VERDICT_PLACEHOLDER)
+        st.page_link(PAGES[page_key], label=link_label)
+
+
 def cover():
     banner()
-    st.title("Courtside Basketball: the three-point line")
+    st.title("Should the three-point line move back?")
+    st.caption("Courtside Basketball · Prepared for Aubrey Lamar · Rules review, June 18")
     st.caption("Database: courtside")
-    st.markdown(
-        """
+    st.info("Regular season and playoff games only, 1985-86 to 2022-23. "
+            "Preseason and All-Star games excluded.")
+    st.subheader("The three claims behind the proposal")
+    one_col, two_col, three_col = st.columns(3)
+    with one_col:
+        claim_card("The game has become over-reliant on the long-range shot",
+                   "Threes were 3.8% of shots in 1985-86 and 38.8% in 2022-23.",
+                   "shift", "1. How far the shift has gone")
+    with two_col:
+        claim_card("Clubs cannot succeed without it",
+                   "In 2022-23 the top five teams by three-point accuracy won 58.5% of games; "
+                   "the bottom five won 38.0%, and the bottom five by attempts won 48.8%.",
+                   "wins", "2. Whether three-point shooting wins")
+    with three_col:
+        claim_card("Too many games are decided early",
+                   "Games won by 20 or more points were 12.8% of games in 1985-86 and 15.6% in 2022-23.",
+                   "lopsided", "3. Whether games are more lopsided",
+                   note="Measured by final margin; the data does not show when a game was decided.")
+    st.subheader("Go to a section")
+    links = st.columns(5)
+    for column, (key, text) in zip(links, [
+            ("bottom-line", "The bottom line"), ("shift", "1. How far the shift has gone"),
+            ("wins", "2. Whether three-point shooting wins"),
+            ("lopsided", "3. Whether games are more lopsided"),
+            ("playoffs", "4. Whether the playoffs differ")]):
+        with column:
+            st.page_link(PAGES[key], label=text)
+    st.subheader("The stakeholder brief")
+    with st.container(border=True):
+        st.markdown(
+            """
 **From:** Aubrey Lamar, Head of League Operations, Courtside Basketball<br>
 **To:** Team Slow Burn, Analytics<br>
 **Subject:** Evidence for the three-point line proposal ahead of the rules review
@@ -156,8 +211,8 @@ I will have limited time in front of the committee, so I need something I can us
 Regards,
 Aubrey Lamar
 """,
-        unsafe_allow_html=True,
-    )
+            unsafe_allow_html=True,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -184,19 +239,27 @@ def bottom_line():
     ])
     rows = [
         ("A", "How has shot selection shifted over the modern era?",
-         "Three-pointers are now 38.8% of shots, up from 3.8% in 1985-86.",
-         "the share keeps rising.", "it has levelled off."),
+         "Three-pointers are now 38.8% of shots, up from 3.8% in 1985-86 and from 33.8% in 2017-18.",
+         "the share of shots in 2022-23 is higher than in 2017-18, five seasons earlier.",
+         "it is the same or lower."),
         ("B", "Do the best three-point shooting teams win more?",
-         "In 2022-23 the top five teams by accuracy won 58.5% of their games and the bottom five 38.0%.",
-         "the best win clearly more and the worst clearly less.",
-         "poor shooters win about as often as everyone else."),
+         "In 2022-23 the top five teams by accuracy won 58.5% of their games against 48.3% for the rest "
+         "of the league, and the bottom five won 38.0%.",
+         "in 2022-23 the top five by accuracy won a higher share than the rest of the league and the "
+         "bottom five won less than half.",
+         "either part fails; a tie counts toward leaving it."),
         ("C", "Are strong three-point teams making games more lopsided?",
-         "Games won by 20 points or more went from 12.8% of games in 1985-86 to 15.6% in 2022-23.",
-         "they are more common, most of all where one team out-shoots the other.",
-         "they are no more common than before."),
+         "Games won by 20 points or more went from 12.8% of games in 1985-86 to 15.6% in 2022-23; "
+         "they are 25.1% where one team made 6 or more threes more, against 11.8% where the gap was 0 to 2.",
+         "the share won by 20+ points is higher in 2022-23 than in 1985-86 and higher in the "
+         "6-or-more gap band than in the 0-to-2 band.",
+         "either part fails; a tie counts toward leaving it."),
         ("D", "Does any of this look different in the playoffs?",
-         "From 2013-14 to 2022-23 the team that made more threes won 67.4% of playoff games and 65.7% of regular-season games.",
-         "the playoffs show the same pattern.", "they do not."),
+         "From 2013-14 to 2022-23 the team that made more threes won 67.4% of playoff games and 65.7% of regular-season games, "
+         "and threes were 36.1% of playoff shots against 33.9% of regular-season shots.",
+         "over 2013-14 to 2022-23 the playoff share of shots is higher than the regular-season share "
+         "and the team that made more threes won a higher share of playoff games than of regular-season games.",
+         "either part fails; a tie counts toward leaving it."),
     ]
     for letter, question, takeaway, back, leave in rows:
         with st.container(border=True):
@@ -204,6 +267,58 @@ def bottom_line():
             st.write(takeaway)
             st.caption(f"Points toward moving the line back if: {back}  \n"
                        f"Points toward leaving it if: {leave}")
+    recommendation_panel()
+
+
+# The four comparisons behind the recommendation panel (question 16). The figures
+# are the fixed ones in spec.md (AC-29); "toward" applies the spec's rule for each.
+LEAN_COMPARISONS = [
+    ("A", "How far has shot selection shifted?",
+     "Three-point share of shots: 38.8% in 2022-23 against 33.8% in 2017-18, five seasons "
+     "earlier (all games; 1,312 games in 2017-18).",
+     .388 > .338),
+    ("B", "Do the best three-point teams win more?",
+     "In 2022-23 the top five by accuracy won 58.5% of games against 48.3% for the rest "
+     "of the league; the bottom five won 38.0%, under half.",
+     .585 > .483 and .380 < .5),
+    ("C", "Are games more lopsided?",
+     "Games won by 20+ points: 15.6% in 2022-23 against 12.8% in 1985-86; 25.1% where one "
+     "team made 6 or more threes more, against 11.8% where the gap was 0 to 2.",
+     .156 > .128 and .251 > .118),
+    ("D", "Is the playoff picture different?",
+     "2013-14 to 2022-23: threes were 36.1% of playoff shots against 33.9% in the regular "
+     "season; the team that made more threes won 67.4% of playoff games against 65.7%.",
+     .361 > .339 and .674 > .657),
+]
+
+
+def recommendation_panel():
+    """Under the four lines: which way each comparison points, and which way the evidence leans."""
+    moving = sum(1 for *_, toward in LEAN_COMPARISONS if toward)
+    leaving = len(LEAN_COMPARISONS) - moving
+    if moving >= 3:
+        lean = "leans toward moving the line back"
+    elif leaving >= 3:
+        lean = "leans toward leaving it"
+    else:
+        lean = "shows no clear lean"
+    with st.container(border=True):
+        st.subheader("Recommendation: which way the evidence leans")
+        for letter, question, figures, toward in LEAN_COMPARISONS:
+            name, detail, verdict = st.columns([2, 5, 2])
+            name.markdown(f"**{letter}. {question}**")
+            detail.write(figures)
+            verdict.markdown("**Points toward moving the line back**" if toward
+                             else "**Points toward leaving it**")
+        count = "All four comparisons" if moving == 4 else f"{moving} of the four comparisons"
+        st.markdown(f"**The evidence {lean}.** {count} point toward moving the line back. "
+                    "The decision is Aubrey's.")
+        st.caption("Background, not counted in the lean. The last time the line moved, the share of "
+                   "shots was 10.3% before the shorter line (1991-92 to 1993-94), 20.2% during it "
+                   "(1994-95 to 1996-97) and 16.5% after the line moved back (1997-98 to 1999-00). "
+                   "Playoff games for 1993-94, 1995-96 and 1999-00 are missing from the data.")
+        st.caption("Fixed figures: nothing in this panel changes with the season filter or range. "
+                   "A tie counts toward leaving it.")
 
 
 # ---------------------------------------------------------------------------
@@ -247,6 +362,7 @@ def shift():
         "Share": [.103, .202, .165]})
     charts.show(charts.ranked_bar(periods, "Period", "Share", kind="percent",
                                   highlight="During (1994-95 to 1996-97)"))
+    st.caption("Each period lacks one playoff year: 1993-94 (before), 1995-96 (during) and 1999-00 (after) are missing from the data.")
 
 
 # ---------------------------------------------------------------------------
@@ -404,7 +520,9 @@ def lopsided_page():
 # 4. Whether the playoffs differ
 # ---------------------------------------------------------------------------
 KNOWN_RANGES = {  # figures the spec gives for two ranges
-    (2013, 2022): {"po_win": .674, "rs_win": .657, "po_lop": .200, "rs_lop": .160},
+    # AC-28: pooled three-point share of shots, 838 playoff and 11,979 regular-season games
+    (2013, 2022): {"po_win": .674, "rs_win": .657, "po_lop": .200, "rs_lop": .160,
+                   "po_share": .361, "rs_share": .339},
     (1985, 1994): {"po_win": .502, "rs_win": .516, "po_lop": .128, "rs_lop": .152},
 }
 
@@ -428,7 +546,8 @@ def playoffs():
     rs_w = known.get("rs_win", pooled(more3_win, first, last))
     po_l = known.get("po_lop", pooled(po_lop, first, last))
     rs_l = known.get("rs_lop", pooled(lopsided, first, last))
-    po_s, rs_s = pooled(po_share, first, last), pooled(rs_share, first, last)
+    po_s = known.get("po_share", pooled(po_share, first, last))
+    rs_s = known.get("rs_share", pooled(rs_share, first, last))
     span = label(first) if first == last else f"{label(first)} to {label(last)}"
     if po_w is None:
         charts.nothing_to_show(f"playoff games in {span}")
@@ -447,15 +566,18 @@ def playoffs():
         ])
     charts.headline("In the playoffs, threes are about the same share of shots as in the regular season",
                     "Share of shots that were threes, and three-point accuracy, by season, playoffs "
-                    "and regular season. Seasons with no playoff games are skipped. Question 9. "
-                    "Does not follow the season range.")
+                    "and regular season. Seasons whose playoff games are missing from the data show as "
+                    "gaps. Question 9. Does not follow the season range.")
     left, right = st.columns(2)
     with left:
         st.markdown("**Share of shots that were threes**")
-        groups({"Playoffs": po_share, "Regular season": rs_share}, "Playoffs")
+        groups({"Playoffs": po_share, "Regular season": rs_share}, "Playoffs", playoffs=True)
     with right:
         st.markdown("**Three-point accuracy**")
-        groups({"Playoffs": po_acc, "Regular season": rs_acc}, "Playoffs")
+        groups({"Playoffs": po_acc, "Regular season": rs_acc}, "Playoffs", playoffs=True)
+    st.caption("Playoffs for 1995-96, inside the shorter-line band, are missing from the data.")
+    if first <= 1995 <= last:
+        st.caption("The season range above includes 1995-96, so its playoff figures leave that season out.")
     if po_w is None:
         return
     left, right = st.columns(2)
@@ -479,4 +601,5 @@ pages = [
     st.Page(lopsided_page, title="3. Whether games are more lopsided", url_path="lopsided"),
     st.Page(playoffs, title="4. Whether the playoffs differ", url_path="playoffs"),
 ]
+PAGES = {page.url_path: page for page in pages}  # the cover links to these, so the menu and the links agree
 st.navigation(pages).run()
