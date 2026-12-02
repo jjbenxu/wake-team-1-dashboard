@@ -8,7 +8,7 @@ file. The rules live in code in `dashboard/charts.py` and
 dashboard is finished, the team makes the look its own in Make it yours
 (`/dashkit:make-it-yours`).
 
-**Status: signed off on 2026-12-02.** The screens and style rules below are
+**Status: signed off by Jordan Riggs (Design Lead) on 2026-12-02.** The screens and style rules below are
 approved to build (design merged in PR #29). Change them only with the Design
 Lead's OK, and change a rule here and in code together.
 
