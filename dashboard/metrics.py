@@ -42,7 +42,7 @@ def league_share_of_shots(engine: sqlalchemy.Engine) -> pd.DataFrame:
     One row per season, oldest first, with columns: season (the year it
     started, 1985 for 1985-86), value (a share from 0 to 1, unrounded).
     """
-    raise NotImplementedError("Issue #12")
+    return _league_by_season(engine, "1.0 * fg3a / fga")
 
 
 def league_attempts_per_game(engine: sqlalchemy.Engine) -> pd.DataFrame:
@@ -55,7 +55,7 @@ def league_attempts_per_game(engine: sqlalchemy.Engine) -> pd.DataFrame:
     One row per season, oldest first, with columns: season, value (attempts
     per team per game, unrounded), games (games counted that season).
     """
-    raise NotImplementedError("Issue #12")
+    return _league_by_season(engine, "1.0 * fg3a / (2 * games)", ", games")
 
 
 def league_accuracy(engine: sqlalchemy.Engine) -> pd.DataFrame:
@@ -68,7 +68,7 @@ def league_accuracy(engine: sqlalchemy.Engine) -> pd.DataFrame:
     One row per season, oldest first, with columns: season, value (a share
     from 0 to 1, unrounded).
     """
-    raise NotImplementedError("Issue #12")
+    return _league_by_season(engine, "1.0 * fg3m / fg3a")
 
 
 def league_share_of_points(engine: sqlalchemy.Engine) -> pd.DataFrame:
@@ -81,7 +81,36 @@ def league_share_of_points(engine: sqlalchemy.Engine) -> pd.DataFrame:
     One row per season, oldest first, with columns: season, value (a share
     from 0 to 1, unrounded).
     """
-    raise NotImplementedError("Issue #12")
+    return _league_by_season(engine, "3.0 * fg3m / pts")
+
+
+# Each season's league totals, both teams added, over the games in scope
+# (regular season and playoffs, 1985-86 to 2022-23). A season with no
+# regular-season games is left out entirely: that is 2012-13, whose regular
+# season is missing from the data, so its playoffs alone would mislead.
+_LEAGUE_SEASON_SQL = """
+WITH season_totals AS (
+  SELECT RIGHT(season_id, 4)::int AS season,
+         SUM(fg3a_home + fg3a_away) AS fg3a,
+         SUM(fg3m_home + fg3m_away) AS fg3m,
+         SUM(fga_home + fga_away)   AS fga,
+         SUM(pts_home + pts_away)   AS pts,
+         COUNT(DISTINCT game_id)    AS games
+  FROM game
+  WHERE season_type IN ('Regular Season', 'Playoffs')
+    AND RIGHT(season_id, 4)::int BETWEEN 1985 AND 2022
+  GROUP BY RIGHT(season_id, 4)::int
+  HAVING COUNT(*) FILTER (WHERE season_type = 'Regular Season') > 0
+)
+SELECT season, {value} AS value{extra}
+FROM season_totals
+ORDER BY season
+"""
+
+
+def _league_by_season(engine: sqlalchemy.Engine, value: str, extra: str = "") -> pd.DataFrame:
+    """One league figure per season: `value` is a fixed formula over the season totals."""
+    return read_sql(engine, _LEAGUE_SEASON_SQL.format(value=value, extra=extra))
 
 
 def top_five_teams(engine: sqlalchemy.Engine, season: int, measure: str) -> pd.DataFrame:
