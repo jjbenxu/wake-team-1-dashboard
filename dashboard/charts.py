@@ -13,6 +13,8 @@ Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
 decimal, for averages such as attempts per game or points of margin).
 """
 
+import re
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -52,18 +54,34 @@ def headline(takeaway: str, note: str = "") -> None:
         st.caption(note)
 
 
-# Streamlit cuts long tile text off with "..."; this lets it wrap instead.
-_TILE_STYLE = """<style>
+# Tile text: Streamlit cuts long text off with "..."; this lets it wrap at
+# spaces instead. The change under the number is plain small gray text (no
+# pill), and `lines` reserves the same label height in every tile so the big
+# numbers sit on one line.
+def _tile_style(lines: int) -> str:
+    return f"""<style>
 [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
-[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {
+[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {{
   white-space: normal !important; overflow: visible !important;
-  text-overflow: clip !important; overflow-wrap: anywhere;
-}
-[data-testid="stMetricDelta"] { height: auto !important; }
+  text-overflow: clip !important; overflow-wrap: normal !important;
+  word-break: normal !important;
+}}
+[data-testid="stMetricLabel"] {{ min-height: {1.6 * lines:.1f}em; }}
+[data-testid="stMetricDelta"] {{
+  background: transparent !important; padding: 0 !important;
+  color: #6B7280 !important; font-size: 0.85rem !important;
+  height: auto !important; line-height: 1.35 !important;
+}}
+[data-testid="stMetricDelta"] * {{ color: #6B7280 !important; }}
 </style>"""
 
 
-def kpi_row(tiles: list[dict]) -> None:
+def _no_break(text: str) -> str:
+    """Keep a season such as 1985-86 on one line (a non-breaking hyphen)."""
+    return re.sub(r"(\d{4})-(\d{2})", lambda m: f"{m[1]}‑{m[2]}", text)
+
+
+def kpi_row(tiles: list[dict], caption: str = "") -> None:
     """A row of headline numbers, each against a comparison.
 
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
@@ -71,11 +89,17 @@ def kpi_row(tiles: list[dict]) -> None:
     as the value) and "versus" (what it is compared with, such as "vs last
     year").
 
-    A tile states a difference, not a verdict: the change is neutral gray with
-    no arrow (never green or red), and long labels and comparisons wrap to a
-    second line instead of being cut off.
+    caption: one line above the row for what every tile shares, such as the
+    season, so labels stay short (about 24 characters).
+
+    A tile states a difference, not a verdict: the change is plain small gray
+    text under the number, with no arrow or pill (never green or red). Seasons
+    in it use a non-breaking hyphen, so "1985-86" stays on one line.
     """
-    st.html(_TILE_STYLE)
+    longest = max(len(tile["label"]) for tile in tiles)
+    st.html(_tile_style(1 if longest <= 24 else 2))
+    if caption:
+        st.caption(caption)
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
         if tile.get("delta") is not None:
@@ -86,7 +110,7 @@ def kpi_row(tiles: list[dict]) -> None:
             else:
                 delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
-                delta += f" {tile['versus']}"
+                delta += _no_break(f" {tile['versus']}")
         column.metric(
             tile["label"], fmt(tile["value"], tile["kind"]), delta,
             delta_color="off", delta_arrow="off",

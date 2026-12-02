@@ -170,14 +170,14 @@ def bottom_line():
         "Fixed figures: 1985-86, 2022-23 and the last ten seasons (2013-14 to 2022-23). "
         "Regular-season and playoff games only. No filters.",
     )
-    charts.kpi_row([
-        {"label": "Three-point share of shots, 2022-23", "value": .388, "kind": "percent",
+    charts.kpi_row(caption="2022-23, except the playoff tile (2013-14 to 2022-23). Each change is against the comparison shown.", tiles=[
+        {"label": "Three-point share", "value": .388, "kind": "percent",
          "delta": .388 - .038, "versus": "vs 3.8% in 1985-86"},
-        {"label": "Win share, top five by accuracy, 2022-23", "value": .585, "kind": "percent",
+        {"label": "Top-five win share", "value": .585, "kind": "percent",
          "delta": .585 - .380, "versus": "vs 38.0% bottom five"},
-        {"label": "Games won by 20+ points, 2022-23", "value": .156, "kind": "percent",
+        {"label": "Games won by 20+", "value": .156, "kind": "percent",
          "delta": .156 - .128, "versus": "vs 12.8% in 1985-86"},
-        {"label": "Playoff win share, team with more threes", "value": .674, "kind": "percent",
+        {"label": "Playoff win share", "value": .674, "kind": "percent",
          "delta": .674 - .657, "versus": "vs 65.7% regular season"},
     ])
     rows = [
@@ -213,10 +213,10 @@ def shift():
     charts.headline("Three-pointers went from 3.8% to 38.8% of all shots.",
                     "Both teams' shots, regular season and playoffs, 1985-86 to 2022-23. "
                     "Season = the year it started. 2012-13 is missing from the data.")
-    charts.kpi_row([
+    charts.kpi_row(caption="2022-23, each against 1985-86.", tiles=[
         {"label": "Share of shots", "value": .388, "kind": "percent", "delta": .35, "versus": "vs 3.8% in 1985-86"},
-        {"label": "Attempts per team per game", "value": 34.2, "kind": "decimal", "delta": 30.8, "versus": "vs 3.4 in 1985-86"},
-        {"label": "Three-point accuracy", "value": .360, "kind": "percent", "delta": .074, "versus": "vs 28.6% in 1985-86"},
+        {"label": "Attempts per game", "value": 34.2, "kind": "decimal", "delta": 30.8, "versus": "vs 3.4 in 1985-86"},
+        {"label": "Accuracy", "value": .360, "kind": "percent", "delta": .074, "versus": "vs 28.6% in 1985-86"},
         {"label": "Share of points", "value": .323, "kind": "percent", "delta": .297, "versus": "vs 2.6% in 1985-86"},
     ])
     left, right = st.columns(2)
@@ -312,14 +312,14 @@ def wins():
         f"their games, the rest of the league {fmt(rest_a, 'percent')}.",
         f"Regular season only. Season selected: {label(year)}. Win share = games won / games played, "
         "pooled over the group.")
-    charts.kpi_row([
-        {"label": "Top five by accuracy: win share", "value": top_a, "kind": "percent",
+    charts.kpi_row(caption=f"Win share in {label(year)}, regular season; the last tile counts the regular season and playoffs.", tiles=[
+        {"label": "Top five by accuracy", "value": top_a, "kind": "percent",
          "delta": top_a - rest_a, "versus": f"vs {fmt(rest_a, 'percent')} rest of league"},
-        {"label": "Top five by attempts: win share", "value": top_v, "kind": "percent",
+        {"label": "Top five by attempts", "value": top_v, "kind": "percent",
          "delta": top_v - rest_v, "versus": f"vs {fmt(rest_v, 'percent')} rest of league"},
-        {"label": "Bottom five by accuracy: win share", "value": bot_a, "kind": "percent",
+        {"label": "Bottom five by accuracy", "value": bot_a, "kind": "percent",
          "delta": bot_a - rest_a, "versus": f"vs {fmt(rest_a, 'percent')} rest of league"},
-        {"label": "Win share, team with more threes", "value": more3_win[year], "kind": "percent",
+        {"label": "Team with more threes", "value": more3_win[year], "kind": "percent",
          "delta": more3_win[year] - .428, "versus": "vs 42.8% in 1985-86"},
     ])
     charts.headline("The best three-point shooters have won more than the rest, and the worst less",
@@ -360,10 +360,10 @@ def lopsided_page():
     charts.headline("Games won by 20+ points rose from 12.8% to 15.6%, and reach 25.1% "
                     "when one team makes 6 or more threes more than the other.",
                     "All 37 seasons, regular season and playoffs. 20+ points = a lopsided game.")
-    charts.kpi_row([
-        {"label": "Average winning margin, 2022-23", "value": 11.2, "kind": "decimal", "delta": .4, "versus": "vs 10.8 in 1985-86"},
-        {"label": "Games won by 20+, 2022-23", "value": .156, "kind": "percent", "delta": .028, "versus": "vs 12.8% in 1985-86"},
-        {"label": "Won by 20+ when out-made by 6+ threes", "value": .251, "kind": "percent", "delta": .133, "versus": "vs 11.8% at 0 to 2"},
+    charts.kpi_row(caption="The first two tiles are 2022-23 against 1985-86; the third is all seasons, games where one team made 6 or more threes than the other.", tiles=[
+        {"label": "Average winning margin", "value": 11.2, "kind": "decimal", "delta": .4, "versus": "vs 10.8 in 1985-86"},
+        {"label": "Games won by 20+", "value": .156, "kind": "percent", "delta": .028, "versus": "vs 12.8% in 1985-86"},
+        {"label": "Out-made by 6+ threes", "value": .251, "kind": "percent", "delta": .133, "versus": "vs 11.8% at 0 to 2"},
     ])
     left, right = st.columns(2)
     with left:
@@ -431,10 +431,10 @@ def playoffs():
             f"Over {span} the team that made more threes won {fmt(po_w, 'percent')} of playoff games "
             f"and {fmt(rs_w, 'percent')} of regular-season games.",
             f"Pooled over every game in {span}. Playoffs compared with the regular season.")
-        charts.kpi_row([
-            {"label": "Playoff share of shots that were threes", "value": po_s, "kind": "percent",
+        charts.kpi_row(caption=f"{span}, pooled over every game; playoffs against the regular season.", tiles=[
+            {"label": "Playoff share of shots", "value": po_s, "kind": "percent",
              "delta": po_s - rs_s, "versus": f"vs {fmt(rs_s, 'percent')} regular season"},
-            {"label": "Playoff win share, team with more threes", "value": po_w, "kind": "percent",
+            {"label": "Playoff win share", "value": po_w, "kind": "percent",
              "delta": po_w - rs_w, "versus": f"vs {fmt(rs_w, 'percent')} regular season"},
             {"label": "Playoff games won by 20+", "value": po_l, "kind": "percent",
              "delta": po_l - rs_l, "versus": f"vs {fmt(rs_l, 'percent')} regular season"},

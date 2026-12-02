@@ -224,8 +224,11 @@ change, with this file updated in the same commit.
   of three or four headline numbers (`charts.kpi_row`), each shown against a
   comparison: last year, a target, or the average. The change is written
   in neutral gray with no arrow (never green or red: a tile gives evidence,
-  not a verdict), and a long label or comparison wraps to a second line
-  instead of being cut off.
+  not a verdict), and sits under the number as plain small gray text with
+  no arrow or pill. Labels are short (about 24 characters); what every tile
+  shares, such as the season, goes in one caption above the row. A season
+  such as 1985-86 never breaks across lines, and the big numbers sit on one
+  line.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
