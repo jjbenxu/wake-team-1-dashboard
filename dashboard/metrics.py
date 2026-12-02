@@ -201,3 +201,175 @@ def _ranked_teams(engine: sqlalchemy.Engine, season: int, measure: str, best_fir
     df = read_sql(engine, sql, {"season": str(int(season))})
     df.insert(0, "rank", range(1, len(df) + 1))
     return df
+
+
+# --- Issue #16: the team with more threes, and playoffs against regular season ---
+#
+# The range figures take the first and last season of the range, each written
+# as the year the season started (2013 for 2013-14), and return one row per
+# game type, season_type 'Playoffs' or 'Regular Season'. A game type with no
+# games in the range (the playoffs of 1993-94, for example) has no row at all,
+# never a zero, so the screen can show a note in its place. Every rate is a
+# total divided by a total, never an average of game-by-game rates.
+
+# The games in scope (regular season and playoffs, 1985-86 to 2022-23), one
+# row per game, with the season as the year it started.
+_IN_SCOPE_CTE = """
+in_scope AS (
+  SELECT RIGHT(season_id, 4)::int AS season, *
+  FROM game
+  WHERE season_type IN ('Regular Season', 'Playoffs')
+    AND RIGHT(season_id, 4)::int BETWEEN 1985 AND 2022
+)
+"""
+
+# The same games, less any season with no regular-season games (2012-13, whose
+# regular season is missing, so its playoffs alone would mislead).
+_SEASONS_CTE = "WITH " + _IN_SCOPE_CTE + """,
+seasons AS (
+  SELECT * FROM in_scope
+  WHERE season IN (SELECT season FROM in_scope
+                   GROUP BY season
+                   HAVING COUNT(*) FILTER (WHERE season_type = 'Regular Season') > 0)
+)
+"""
+
+# The "team that made more threes" figure, shared by the by-season and range
+# versions: of the games where the two teams made different numbers of
+# three-pointers, the share won by the team that made more.
+_THREES_DIFFER = "fg3m_home <> fg3m_away"
+_MORE_THREES_WON = (
+    "((fg3m_home > fg3m_away AND wl_home = 'W') OR (fg3m_away > fg3m_home AND wl_away = 'W'))"
+)
+_MORE_THREES_WIN_SHARE = f"1.0 * COUNT(*) FILTER (WHERE {_MORE_THREES_WON}) / COUNT(*)"
+
+
+def more_threes_win_share(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Win share of the team that made more three-pointers, by season (question 6; AC-11).
+
+    Games in scope (regular season and playoffs, 1985-86 to 2022-23) where the
+    two teams made different numbers of three-pointers; games where both made
+    the same number are left out. Wins by the team that made more / those
+    games. 2012-13 is left out entirely (its regular season is missing), so
+    there are 37 rows.
+
+    One row per season, oldest first, with columns: season (the year it
+    started), value (a share from 0 to 1, unrounded), games (games counted).
+    """
+    sql = _SEASONS_CTE + f"""
+SELECT season,
+       {_MORE_THREES_WIN_SHARE} AS value,
+       COUNT(*) AS games
+FROM seasons
+WHERE {_THREES_DIFFER}
+GROUP BY season
+ORDER BY season
+"""
+    return read_sql(engine, sql)
+
+
+def playoffs_vs_regular_by_season(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Three-point share of shots and accuracy, playoffs beside regular season, by season (question 9; AC-14).
+
+    Each game type's own season totals: three-point attempts / all field-goal
+    attempts, and three-pointers made / three-point attempts. 2012-13 is left
+    out entirely, so there are 37 rows. The five seasons whose playoff games
+    are missing (1993-94, 1995-96, 1999-00, 2001-02, 2005-06) keep their row
+    with the playoff columns empty (no value, never a zero), so 32 seasons
+    show both.
+
+    One row per season, oldest first, with columns: season,
+    regular_share_of_shots, regular_accuracy, playoff_share_of_shots,
+    playoff_accuracy (shares from 0 to 1, unrounded).
+    """
+    # A season with no playoff games sums to NULL, so its playoff columns come back empty.
+    columns = []
+    for prefix, season_type in (("regular", "Regular Season"), ("playoff", "Playoffs")):
+        only = f"FILTER (WHERE season_type = '{season_type}')"
+        columns += [
+            f"1.0 * SUM(fg3a_home + fg3a_away) {only} / SUM(fga_home + fga_away) {only} AS {prefix}_share_of_shots",
+            f"1.0 * SUM(fg3m_home + fg3m_away) {only} / SUM(fg3a_home + fg3a_away) {only} AS {prefix}_accuracy",
+        ]
+    sql = _SEASONS_CTE + f"""
+SELECT season, {", ".join(columns)}
+FROM seasons
+GROUP BY season
+ORDER BY season
+"""
+    return read_sql(engine, sql)
+
+
+def more_threes_win_share_by_type(
+    engine: sqlalchemy.Engine, first_season: int, last_season: int
+) -> pd.DataFrame:
+    """Win share of the team that made more three-pointers over a season range, by game type (question 10; AC-15).
+
+    Games in the range where the two teams made different numbers of
+    three-pointers; every game in scope counts (2012-13's playoffs included
+    when the range covers it).
+
+    One row per game type with games in the range, columns: season_type,
+    value (a share from 0 to 1, unrounded), games (games counted).
+    """
+    return _range_by_type(
+        engine, first_season, last_season,
+        value=_MORE_THREES_WIN_SHARE,
+        games_counted=_THREES_DIFFER,
+    )
+
+
+# One figure per game type over a season range. Every game in scope counts,
+# 2012-13's playoffs included; a game type with no games in the range has no row.
+_RANGE_BY_TYPE_SQL = "WITH " + _IN_SCOPE_CTE + """
+SELECT season_type, {value} AS value, COUNT(*) AS games
+FROM in_scope
+WHERE season BETWEEN :first_season AND :last_season
+  AND {games_counted}
+GROUP BY season_type
+ORDER BY season_type
+"""
+
+
+def _range_by_type(
+    engine: sqlalchemy.Engine, first_season: int, last_season: int, value: str, games_counted: str = "TRUE"
+) -> pd.DataFrame:
+    """One figure per game type over the range. `value` is a fixed formula over
+    the games counted, and `games_counted` a fixed condition on which games
+    count; only these strings from this file reach the SQL, and the seasons go
+    in as parameters."""
+    sql = _RANGE_BY_TYPE_SQL.format(value=value, games_counted=games_counted)
+    return read_sql(engine, sql, {"first_season": int(first_season), "last_season": int(last_season)})
+
+
+def lopsided_share_by_type(
+    engine: sqlalchemy.Engine, first_season: int, last_season: int
+) -> pd.DataFrame:
+    """Share of games won by 20 points or more over a season range, by game type (question 11; AC-16).
+
+    Games won by 20 or more / all games in the range; every game in scope
+    counts.
+
+    One row per game type with games in the range, columns: season_type,
+    value (a share from 0 to 1, unrounded), games (games counted).
+    """
+    return _range_by_type(
+        engine, first_season, last_season,
+        value="1.0 * COUNT(*) FILTER (WHERE ABS(pts_home - pts_away) >= 20) / COUNT(*)",
+    )
+
+
+def share_of_shots_by_type(
+    engine: sqlalchemy.Engine, first_season: int, last_season: int
+) -> pd.DataFrame:
+    """Three-point share of shots pooled over a season range, by game type (question 15; AC-28).
+
+    Every game's three-point attempts and field-goal attempts in the range are
+    added first, then divided once (not an average of season shares).
+
+    One row per game type with games in the range, columns: season_type,
+    value (a share from 0 to 1, unrounded), games (games counted).
+    """
+    return _range_by_type(
+        engine, first_season, last_season,
+        value="1.0 * SUM(fg3a_home + fg3a_away) / SUM(fga_home + fga_away)",
+    )
