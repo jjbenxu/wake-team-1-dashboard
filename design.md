@@ -109,23 +109,31 @@ until the real data is in.
 |                                         vs 65.7% regular season   |
 +------------------------------------------------------------------+
 | A  How far has shot selection shifted?        (Q14, from Q1)      |
-|    38.8% of shots in 2022-23, up from 3.8% in 1985-86.            |
-|    Points toward moving the line back if: the share keeps rising. |
-|    Points toward leaving it if: it has levelled off.              |
+|    38.8% of shots in 2022-23, up from 3.8% in 1985-86 and from    |
+|    33.8% in 2017-18.                                              |
+|    Points toward moving the line back if: the 2022-23 share is    |
+|    higher than the 2017-18 share.                                 |
+|    Points toward leaving it if: it is the same or lower.          |
 | B  Do the best three-point teams win more?    (Q14, from Q4, Q12) |
-|    58.5% for the top five by accuracy vs 38.0% for the bottom.    |
-|    Back if: best win clearly more, worst clearly less.            |
-|    Leave if: poor shooters win about as often as everyone.        |
+|    58.5% for the top five by accuracy vs 48.3% for the rest; the  |
+|    bottom five won 38.0%.                                         |
+|    Back if: the top five won a higher share than the rest AND the |
+|    bottom five won less than half.                                |
+|    Leave if: either part fails (a tie counts toward leaving).     |
 | C  Are games more lopsided?                   (Q14, from Q7)      |
-|    15.6% won by 20+ in 2022-23, up from 12.8% in 1985-86.         |
-|    Back if: more common, most where one team out-shoots the other.|
-|    Leave if: no more common than before.                          |
+|    15.6% won by 20+ in 2022-23, up from 12.8% in 1985-86; 25.1%   |
+|    where one team made 6+ more threes vs 11.8% for a gap of 0-2.  |
+|    Back if: the 20+ share is higher in 2022-23 than in 1985-86    |
+|    AND higher in the 6+ gap band than in the 0-to-2 band.         |
+|    Leave if: either part fails (a tie counts toward leaving).     |
 | D  Is the playoff picture different?          (Q14, from Q10)     |
 |    2013-14 to 2022-23: team with more 3s won 67.4% of playoff     |
 |    games, 65.7% of regular-season games (Q10); 3s were 36.1% of   |
 |    playoff shots, 33.9% of regular-season shots (Q15, AC-24).     |
-|    Back if: playoffs show the same pattern.                       |
-|    Leave if: they do not.                                         |
+|    Back if: the playoff share of shots is higher AND the team     |
+|    with more 3s won a higher share of playoff than regular-season |
+|    games.                                                         |
+|    Leave if: either part fails (a tie counts toward leaving).     |
 +------------------------------------------------------------------+
 | (the recommendation panel sits here, under row D; drawn below)    |
 +------------------------------------------------------------------+

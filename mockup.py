@@ -239,20 +239,27 @@ def bottom_line():
     ])
     rows = [
         ("A", "How has shot selection shifted over the modern era?",
-         "Three-pointers are now 38.8% of shots, up from 3.8% in 1985-86.",
-         "the share keeps rising.", "it has levelled off."),
+         "Three-pointers are now 38.8% of shots, up from 3.8% in 1985-86 and from 33.8% in 2017-18.",
+         "the share of shots in 2022-23 is higher than in 2017-18, five seasons earlier.",
+         "it is the same or lower."),
         ("B", "Do the best three-point shooting teams win more?",
-         "In 2022-23 the top five teams by accuracy won 58.5% of their games and the bottom five 38.0%.",
-         "the best win clearly more and the worst clearly less.",
-         "poor shooters win about as often as everyone else."),
+         "In 2022-23 the top five teams by accuracy won 58.5% of their games against 48.3% for the rest "
+         "of the league, and the bottom five won 38.0%.",
+         "in 2022-23 the top five by accuracy won a higher share than the rest of the league and the "
+         "bottom five won less than half.",
+         "either part fails; a tie counts toward leaving it."),
         ("C", "Are strong three-point teams making games more lopsided?",
-         "Games won by 20 points or more went from 12.8% of games in 1985-86 to 15.6% in 2022-23.",
-         "they are more common, most of all where one team out-shoots the other.",
-         "they are no more common than before."),
+         "Games won by 20 points or more went from 12.8% of games in 1985-86 to 15.6% in 2022-23; "
+         "they are 25.1% where one team made 6 or more threes more, against 11.8% where the gap was 0 to 2.",
+         "the share won by 20+ points is higher in 2022-23 than in 1985-86 and higher in the "
+         "6-or-more gap band than in the 0-to-2 band.",
+         "either part fails; a tie counts toward leaving it."),
         ("D", "Does any of this look different in the playoffs?",
          "From 2013-14 to 2022-23 the team that made more threes won 67.4% of playoff games and 65.7% of regular-season games, "
          "and threes were 36.1% of playoff shots against 33.9% of regular-season shots.",
-         "the playoffs show the same pattern.", "they do not."),
+         "over 2013-14 to 2022-23 the playoff share of shots is higher than the regular-season share "
+         "and the team that made more threes won a higher share of playoff games than of regular-season games.",
+         "either part fails; a tie counts toward leaving it."),
     ]
     for letter, question, takeaway, back, leave in rows:
         with st.container(border=True):
