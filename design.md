@@ -167,8 +167,8 @@ on the screen, so the reader meets the four lines before the lean.
 |                                                                   |
 | (gray caption, not counted) Background: the last time the line    |
 | moved, 10.3% of shots were threes before the shorter line, 20.2%  |
-| during it and 16.5% after. Playoffs for 1995-96 are missing from  |
-| the data.                                                         |
+| during it and 16.5% after. Playoffs for 1993-94, 1995-96 and      |
+| 1999-00 are missing from the data.                                |
 | (gray caption) Fixed figures; nothing here changes with a filter. |
 | A tie counts toward leaving it.                                   |
 +------------------------------------------------------------------+
@@ -182,8 +182,8 @@ on the screen, so the reader meets the four lines before the lean.
   toward leaving it"; 2 and 2, "shows no clear lean". It is the one bold
   sentence in the panel and always says the decision is Aubrey's.
 - The shorter-line figures (10.3%, 20.2%, 16.5%) are background and sit
-  outside the count of four. The note that 1995-96 playoffs are missing
-  stays because those seasons fall inside the "during" period.
+  outside the count of four. The note that the playoffs for 1993-94, 1995-96
+  and 1999-00 are missing stays: each of the three periods lacks one year.
 - The panel's wording never uses "cause", "causes", "because of", "prove" or
   "proves" (AC-30). Its figures are fixed: no filter reaches it.
 
@@ -211,7 +211,7 @@ Band label on EVERY trend chart in the dashboard (all sections): "League moved t
 1994-95 to 1996-97", written above the plot area so it never covers a line.
 Confirmed 3-point attempts per team per game: 9.9 (1993-94), 15.3 (1994-95),
 16.8 (1996-97), 12.7 (1997-98).
-Q3 carries a note: 1995-96 playoffs, inside the "during" period, are missing from the data.
+Q3 carries a note: the playoffs for 1993-94 (before), 1995-96 (during) and 1999-00 (after) are missing from the data.
 ```
 
 #### 2. Whether three-point shooting wins (Brief question B)

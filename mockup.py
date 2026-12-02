@@ -316,7 +316,7 @@ def recommendation_panel():
         st.caption("Background, not counted in the lean. The last time the line moved, the share of "
                    "shots was 10.3% before the shorter line (1991-92 to 1993-94), 20.2% during it "
                    "(1994-95 to 1996-97) and 16.5% after the line moved back (1997-98 to 1999-00). "
-                   "Playoffs for 1995-96 are missing from the data.")
+                   "Playoff games for 1993-94, 1995-96 and 1999-00 are missing from the data.")
         st.caption("Fixed figures: nothing in this panel changes with the season filter or range. "
                    "A tie counts toward leaving it.")
 
@@ -362,7 +362,7 @@ def shift():
         "Share": [.103, .202, .165]})
     charts.show(charts.ranked_bar(periods, "Period", "Share", kind="percent",
                                   highlight="During (1994-95 to 1996-97)"))
-    st.caption("The \"during\" period includes 1995-96, whose playoff games are missing from the data.")
+    st.caption("Each period lacks one playoff year: 1993-94 (before), 1995-96 (during) and 1999-00 (after) are missing from the data.")
 
 
 # ---------------------------------------------------------------------------
