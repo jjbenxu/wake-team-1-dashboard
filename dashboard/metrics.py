@@ -90,9 +90,10 @@ LIMIT 5
 
 # Best-first order for each measure, with the spec's tie rules. Only these
 # fixed strings ever reach the SQL; the viewer's choices go in as parameters.
+# Each key is also the name of the measure's column in the query.
 _BEST_FIRST = {
-    "accuracy": ("accuracy", ["accuracy DESC", "fg3a DESC", "team_id ASC"]),
-    "attempts": ("attempts", ["attempts DESC", "accuracy DESC", "team_id ASC"]),
+    "accuracy": ["accuracy DESC", "fg3a DESC", "team_id ASC"],
+    "attempts": ["attempts DESC", "accuracy DESC", "team_id ASC"],
 }
 
 
@@ -106,10 +107,10 @@ def _ranked_teams(engine: sqlalchemy.Engine, season: int, measure: str, best_fir
     """Five teams from one end of the season's ranking on `measure` (unrounded values)."""
     if measure not in _BEST_FIRST:
         raise ValueError(f"measure must be one of {sorted(_BEST_FIRST)}, not {measure!r}")
-    value, order = _BEST_FIRST[measure]
+    order = _BEST_FIRST[measure]
     if not best_first:
         order = [_flip(term) for term in order]
-    sql = _TEAM_SEASON_SQL.format(value=value, order=", ".join(order))
+    sql = _TEAM_SEASON_SQL.format(value=measure, order=", ".join(order))
     df = read_sql(engine, sql, {"season": str(int(season))})
     df.insert(0, "rank", range(1, len(df) + 1))
     return df
