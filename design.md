@@ -222,7 +222,10 @@ change, with this file updated in the same commit.
 
 - Each screen opens with one sentence stating the main takeaway, then a row
   of three or four headline numbers (`charts.kpi_row`), each shown against a
-  comparison: last year, a target, or the average.
+  comparison: last year, a target, or the average. The change is written
+  in neutral gray with no arrow (never green or red: a tile gives evidence,
+  not a verdict), and a long label or comparison wraps to a second line
+  instead of being cut off.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults

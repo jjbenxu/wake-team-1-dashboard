@@ -52,6 +52,17 @@ def headline(takeaway: str, note: str = "") -> None:
         st.caption(note)
 
 
+# Streamlit cuts long tile text off with "..."; this lets it wrap instead.
+_TILE_STYLE = """<style>
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
+[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {
+  white-space: normal !important; overflow: visible !important;
+  text-overflow: clip !important; overflow-wrap: anywhere;
+}
+[data-testid="stMetricDelta"] { height: auto !important; }
+</style>"""
+
+
 def kpi_row(tiles: list[dict]) -> None:
     """A row of headline numbers, each against a comparison.
 
@@ -59,7 +70,12 @@ def kpi_row(tiles: list[dict]) -> None:
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
     year").
+
+    A tile states a difference, not a verdict: the change is neutral gray with
+    no arrow (never green or red), and long labels and comparisons wrap to a
+    second line instead of being cut off.
     """
+    st.html(_TILE_STYLE)
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
         if tile.get("delta") is not None:
@@ -71,7 +87,10 @@ def kpi_row(tiles: list[dict]) -> None:
                 delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+        column.metric(
+            tile["label"], fmt(tile["value"], tile["kind"]), delta,
+            delta_color="off", delta_arrow="off",
+        )
 
 
 def ranked_bar(
