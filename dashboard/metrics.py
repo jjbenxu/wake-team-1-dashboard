@@ -45,7 +45,7 @@ def top_five_teams(engine: sqlalchemy.Engine, season: int, measure: str) -> pd.D
     team_name (the name the team used that season), value (accuracy as a
     share from 0 to 1, or attempts per game), won, played.
     """
-    raise NotImplementedError("Issue #14")
+    return _ranked_teams(engine, season, measure, best_first=True)
 
 
 def bottom_five_teams(engine: sqlalchemy.Engine, season: int, measure: str) -> pd.DataFrame:
@@ -54,4 +54,62 @@ def bottom_five_teams(engine: sqlalchemy.Engine, season: int, measure: str) -> p
     The same ranking as `top_five_teams`, read from the other end: one row per
     team, lowest first, with the same columns; rank 1 is the lowest team.
     """
-    raise NotImplementedError("Issue #14")
+    return _ranked_teams(engine, season, measure, best_first=False)
+
+
+# Each team's regular-season totals for one season: a game counts once for the
+# home team and once for the away team.
+_TEAM_SEASON_SQL = """
+WITH games AS (
+  SELECT * FROM game
+  WHERE season_type = 'Regular Season' AND RIGHT(season_id, 4) = :season
+), team_games AS (
+  SELECT team_id_home AS team_id, team_name_home AS team_name,
+         fg3m_home AS fg3m, fg3a_home AS fg3a, wl_home AS wl
+  FROM games
+  UNION ALL
+  SELECT team_id_away, team_name_away, fg3m_away, fg3a_away, wl_away
+  FROM games
+), team_season AS (
+  SELECT team_id, MAX(team_name) AS team_name,
+         SUM(fg3m) AS fg3m, SUM(fg3a) AS fg3a, COUNT(*) AS played,
+         SUM(CASE WHEN wl = 'W' THEN 1 ELSE 0 END) AS won
+  FROM team_games
+  GROUP BY team_id
+)
+SELECT team_id, team_name, {value} AS value, won, played
+FROM (
+  SELECT team_id, team_name, won, played, fg3a,
+         1.0 * fg3m / fg3a AS accuracy,
+         1.0 * fg3a / played AS attempts
+  FROM team_season
+) t
+ORDER BY {order}
+LIMIT 5
+"""
+
+# Best-first order for each measure, with the spec's tie rules. Only these
+# fixed strings ever reach the SQL; the viewer's choices go in as parameters.
+_BEST_FIRST = {
+    "accuracy": ("accuracy", ["accuracy DESC", "fg3a DESC", "team_id ASC"]),
+    "attempts": ("attempts", ["attempts DESC", "accuracy DESC", "team_id ASC"]),
+}
+
+
+def _flip(term: str) -> str:
+    """Reverse one ORDER BY term, so the bottom five is the top-five order read backwards."""
+    column, direction = term.split()
+    return f"{column} {'ASC' if direction == 'DESC' else 'DESC'}"
+
+
+def _ranked_teams(engine: sqlalchemy.Engine, season: int, measure: str, best_first: bool) -> pd.DataFrame:
+    """Five teams from one end of the season's ranking on `measure` (unrounded values)."""
+    if measure not in _BEST_FIRST:
+        raise ValueError(f"measure must be one of {sorted(_BEST_FIRST)}, not {measure!r}")
+    value, order = _BEST_FIRST[measure]
+    if not best_first:
+        order = [_flip(term) for term in order]
+    sql = _TEAM_SEASON_SQL.format(value=value, order=", ".join(order))
+    df = read_sql(engine, sql, {"season": str(int(season))})
+    df.insert(0, "rank", range(1, len(df) + 1))
+    return df
