@@ -234,10 +234,14 @@ seasons AS (
 )
 """
 
-# A game the team that made more three-pointers won (false when they made the same number).
+# The "team that made more threes" figure, shared by the by-season and range
+# versions: of the games where the two teams made different numbers of
+# three-pointers, the share won by the team that made more.
+_THREES_DIFFER = "fg3m_home <> fg3m_away"
 _MORE_THREES_WON = (
     "((fg3m_home > fg3m_away AND wl_home = 'W') OR (fg3m_away > fg3m_home AND wl_away = 'W'))"
 )
+_MORE_THREES_WIN_SHARE = f"1.0 * COUNT(*) FILTER (WHERE {_MORE_THREES_WON}) / COUNT(*)"
 
 
 def more_threes_win_share(engine: sqlalchemy.Engine) -> pd.DataFrame:
@@ -254,10 +258,10 @@ def more_threes_win_share(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """
     sql = _SEASONS_CTE + f"""
 SELECT season,
-       1.0 * COUNT(*) FILTER (WHERE {_MORE_THREES_WON}) / COUNT(*) AS value,
+       {_MORE_THREES_WIN_SHARE} AS value,
        COUNT(*) AS games
 FROM seasons
-WHERE fg3m_home <> fg3m_away
+WHERE {_THREES_DIFFER}
 GROUP BY season
 ORDER BY season
 """
@@ -309,8 +313,8 @@ def more_threes_win_share_by_type(
     """
     return _range_by_type(
         engine, first_season, last_season,
-        value=f"1.0 * COUNT(*) FILTER (WHERE {_MORE_THREES_WON}) / COUNT(*)",
-        games_counted="fg3m_home <> fg3m_away",
+        value=_MORE_THREES_WIN_SHARE,
+        games_counted=_THREES_DIFFER,
     )
 
 
