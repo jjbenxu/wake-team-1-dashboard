@@ -137,12 +137,52 @@ def banner():
 # ---------------------------------------------------------------------------
 # Cover
 # ---------------------------------------------------------------------------
+VERDICT_PLACEHOLDER = "Verdict comes from the real data"
+
+
+def claim_card(claim: str, figure: str, page_key: str, link_label: str) -> None:
+    """One claim from the brief: its words, a spec figure, a verdict placeholder, a link."""
+    with st.container(border=True):
+        st.markdown(f"**{claim}**")
+        st.write(figure)
+        st.caption(VERDICT_PLACEHOLDER)
+        st.page_link(PAGES[page_key], label=link_label)
+
+
 def cover():
     banner()
-    st.title("Courtside Basketball: the three-point line")
-    st.caption("Database: courtside")
-    st.markdown(
-        """
+    st.title("Should the three-point line move back?")
+    st.caption("Courtside Basketball · Prepared for Aubrey Lamar · Rules review, June 18")
+    st.info("Regular season and playoff games only, 1985-86 to 2022-23. "
+            "Preseason and All-Star games excluded.")
+    st.subheader("The three claims behind the proposal")
+    one_col, two_col, three_col = st.columns(3)
+    with one_col:
+        claim_card("The game has become over-reliant on the long-range shot",
+                   "Threes were 3.8% of shots in 1985-86 and 38.8% in 2022-23.",
+                   "shift", "1. How far the shift has gone")
+    with two_col:
+        claim_card("Clubs cannot succeed without it",
+                   "In 2022-23 the top five teams by three-point accuracy won 58.5% of games; "
+                   "the bottom five won 38.0%, and the bottom five by attempts won 48.8%.",
+                   "wins", "2. Whether three-point shooting wins")
+    with three_col:
+        claim_card("Too many games are decided early",
+                   "Games won by 20 or more points were 12.8% of games in 1985-86 and 15.6% in 2022-23.",
+                   "lopsided", "3. Whether games are more lopsided")
+    st.subheader("Go to a section")
+    links = st.columns(5)
+    for column, (key, text) in zip(links, [
+            ("bottom-line", "The bottom line"), ("shift", "1. How far the shift has gone"),
+            ("wins", "2. Whether three-point shooting wins"),
+            ("lopsided", "3. Whether games are more lopsided"),
+            ("playoffs", "4. Whether the playoffs differ")]):
+        with column:
+            st.page_link(PAGES[key], label=text)
+    st.subheader("The stakeholder brief")
+    with st.container(border=True):
+        st.markdown(
+            """
 **From:** Aubrey Lamar, Head of League Operations, Courtside Basketball<br>
 **To:** Team Slow Burn, Analytics<br>
 **Subject:** Evidence for the three-point line proposal ahead of the rules review
@@ -167,8 +207,8 @@ I will have limited time in front of the committee, so I need something I can us
 Regards,
 Aubrey Lamar
 """,
-        unsafe_allow_html=True,
-    )
+            unsafe_allow_html=True,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -498,4 +538,5 @@ pages = [
     st.Page(lopsided_page, title="3. Whether games are more lopsided", url_path="lopsided"),
     st.Page(playoffs, title="4. Whether the playoffs differ", url_path="playoffs"),
 ]
+PAGES = {page.url_path: page for page in pages}  # the cover links to these, so the menu and the links agree
 st.navigation(pages).run()

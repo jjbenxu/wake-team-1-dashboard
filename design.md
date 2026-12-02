@@ -56,12 +56,41 @@ with one caption under it (metric, period, filters).
 
 ```
 +------------------------------------------------------------------+
-| Courtside Basketball: the three-point line                        |
-| Database: courtside                                               |
+| Should the three-point line move back?                            |
+| Courtside Basketball · Prepared for Aubrey Lamar · Rules review,  |
+| June 18                                                           |
+| [i] Regular season and playoff games only, 1985-86 to 2022-23.    |
+|     Preseason and All-Star games excluded.                        |
 |                                                                   |
-| [the stakeholder brief, word for word]                            |
+| The three claims behind the proposal                              |
+| +-----------------+ +-----------------+ +-----------------+       |
+| | Over-reliant on | | Clubs cannot    | | Too many games  |       |
+| | the long-range  | | succeed without | | are decided     |       |
+| | shot            | | it              | | early           |       |
+| | 3.8% of shots   | | Top five by     | | Won by 20+:     |       |
+| | in 1985-86,     | | accuracy won    | | 12.8% in        |       |
+| | 38.8% in 2022-23| | 58.5%; bottom   | | 1985-86, 15.6%  |       |
+| |                 | | five 38.0%;     | | in 2022-23      |       |
+| |                 | | bottom five by  | |                 |       |
+| |                 | | attempts 48.8%  | |                 |       |
+| | Verdict comes   | | Verdict comes   | | Verdict comes   |       |
+| | from the real   | | from the real   | | from the real   |       |
+| | data            | | data            | | data            |       |
+| | > Section 1     | | > Section 2     | | > Section 3     |       |
+| +-----------------+ +-----------------+ +-----------------+       |
+|                                                                   |
+| Go to a section                                                   |
+| > The bottom line  > 1  > 2  > 3  > 4   (st.page_link, real menu) |
+|                                                                   |
+| The stakeholder brief                                             |
+| +---------------------------------------------------------------+ |
+| | [the brief, word for word, always visible, no expander]       | |
+| +---------------------------------------------------------------+ |
 +------------------------------------------------------------------+
 Sidebar: page menu only. Look is the team's, from Make it yours.
+Every figure on the cover comes from spec.md (AC-24, AC-22, AC-6, AC-12).
+The cover gives no recommendation and no verdict; the placeholder stays
+until the real data is in.
 ```
 
 #### The bottom line (first screen after the cover)
@@ -240,8 +269,13 @@ change, with this file updated in the same commit.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
   show the most recent complete period.
 - The cover page, where the app opens, is the exception to the rules above:
-  it shows the database's name and the stakeholder brief, word for word, and
-  needs no takeaway, headline numbers, or filters. How it looks is the
+  it shows the title, who it is prepared for and the review date, the scope
+  note, one card for each of the brief's three claims (the claim in the
+  brief's words, a spec.md figure, the placeholder "Verdict comes from the
+  real data", and a link to its section), links to every section, and the
+  stakeholder brief, word for word and always visible. It needs no takeaway,
+  no recommendation and no filters, and links use the app's real page
+  navigation (`st.page_link`). How it looks is the
   team's, from Make it yours.
 
 ### Choosing a chart
