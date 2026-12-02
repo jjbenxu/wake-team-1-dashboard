@@ -148,11 +148,14 @@ def ranked_bar(
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
-def _mark(fig: go.Figure, shade: tuple | None, missing: list | None) -> None:
+def _mark(fig: go.Figure, shade: tuple | None, missing: list | None,
+          note: str | None = None) -> None:
     """Optional marks on a time axis: a light labeled band, and missing periods.
 
     shade: (start, end, label), a band across that stretch of the x axis.
     missing: x values with no data; each is flagged "Missing from the data".
+    note: with several missing periods, one line of text below the axis that
+    names them (each period then gets only a dotted line, so labels never collide).
     """
     if shade:
         start, end, label = shade
@@ -165,10 +168,17 @@ def _mark(fig: go.Figure, shade: tuple | None, missing: list | None) -> None:
         )
     for x in missing or []:
         fig.add_vline(x=x, line_dash="dot", line_color=NEUTRAL, line_width=1)
-        # The note sits below the axis labels, clear of them and of the lines.
+        if note is None:
+            # The note sits below the axis labels, clear of them and of the lines.
+            fig.add_annotation(
+                x=x, y=0, xref="x", yref="paper", text="Missing from the data",
+                showarrow=False, xanchor="center", yanchor="top", yshift=-30,
+                font={"size": 11, "color": TEXT},
+            )
+    if note and missing:
         fig.add_annotation(
-            x=x, y=0, xref="x", yref="paper", text="Missing from the data",
-            showarrow=False, xanchor="center", yanchor="top", yshift=-30,
+            x=0, y=0, xref="paper", yref="paper", text=note, showarrow=False,
+            xanchor="left", yanchor="top", yshift=-30, align="left",
             font={"size": 11, "color": TEXT},
         )
 
@@ -238,7 +248,7 @@ def trend_line(
 def compare_lines(
     df: pd.DataFrame, date: str, value: str, group: str, kind: str = "percent",
     highlight: str | None = None, shade: tuple | None = None,
-    missing: list | None = None, tick_label=None,
+    missing: list | None = None, tick_label=None, missing_note: str | None = None,
 ) -> go.Figure:
     """Two or three groups over time: the highlighted group in the accent
     color, the others in neutral gray, every line labeled at its right end
@@ -247,6 +257,7 @@ def compare_lines(
     group: the column that names each line. highlight: the group the headline
     is about (the first group, unless named). shade and missing: see _mark.
     tick_label: see _label_axis; use it when x is a season's start year.
+    missing_note: see _mark, note.
     """
     data = df.sort_values(date)
     focus = highlight if highlight is not None else data.iloc[0][group]
@@ -270,10 +281,10 @@ def compare_lines(
         )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
-    _mark(fig, shade, missing)
+    _mark(fig, shade, missing, missing_note)
     fig = _house(fig, height=340)
     fig.update_layout(margin={"l": 0, "r": 190, "t": 34 if shade else 10,
-                              "b": 52 if missing else 0})
+                              "b": (78 if missing_note else 52) if missing else 0})
     _label_axis(fig, data[date], tick_label)
     return fig
 

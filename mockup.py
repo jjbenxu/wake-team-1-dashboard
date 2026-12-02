@@ -21,7 +21,11 @@ st.set_page_config(page_title="Courtside: the three-point line", layout="wide")
 YEARS = [y for y in range(1985, 2023)]  # 2012 is in the list; its values are blank
 MISSING = [2012]
 NO_PLAYOFFS = [1993, 1995, 1999, 2001, 2005]
-SHORT_LINE = (1993.5, 1996.5, "Shorter line, 1994-95 to 1996-97")
+SHORT_LINE = (1993.5, 1996.5, "League moved the line in, 1994-95 to 1996-97")
+# Missing from the data: playoffs for these seasons (1993-94, 1995-96, 1999-00,
+# 2001-02, 2005-06) and the whole 2012-13 season, which has no regular season either.
+MISSING_NOTE = ("Missing from the data: playoffs 1993-94, 1995-96, 1999-00, 2001-02, 2005-06; "
+                "regular season 2012-13")
 rng = np.random.default_rng(6020)
 
 
@@ -43,6 +47,10 @@ def curve(anchors: dict, noise: float = 0.0) -> pd.Series:
 share = curve({1985: .038, 1991: .09, 1993: .115, 1994: .18, 1995: .21, 1996: .215,
                1997: .17, 1999: .165, 2005: .18, 2010: .22, 2015: .28, 2019: .36, 2022: .388})
 attempts = share * 88.0
+# Confirmed three-point attempts per team per game (Adan): 9.9 in 1993-94, 15.3 in
+# 1994-95, 16.8 in 1996-97, 12.7 in 1997-98. 1995-96 sits between its neighbors.
+for _year, _value in {1993: 9.9, 1994: 15.3, 1995: 16.05, 1996: 16.8, 1997: 12.7}.items():
+    attempts[_year] = _value
 accuracy = curve({1985: .286, 1990: .33, 1994: .355, 1999: .345, 2010: .355, 2022: .360}, .003)
 avg_pts = pd.Series(np.interp(YEARS, [1985, 2022], [110, 112]), index=YEARS)
 pts_share = 3 * attempts * accuracy / avg_pts
@@ -74,7 +82,7 @@ wins20 = {
         "All other teams": curve({1985: .125, 2015: .132, 2022: .153}, .006),
     },
 }
-# Playoffs: a little different from the regular season; blank where no playoffs.
+# Playoffs: a little different from the regular season; blank where the playoff games are missing.
 po_share = (share + rng.normal(0.004, .004, len(YEARS))).where(~share.isna())
 po_share[2022] = .393
 rs_share = share.copy()
@@ -82,8 +90,8 @@ rs_share[2022] = .387
 po_acc = accuracy - .005
 po_acc[2022], rs_acc = .351, accuracy.copy()
 rs_acc[2022] = .361
-for y in NO_PLAYOFFS:
-    for s in (po_share, rs_share, po_acc, rs_acc):
+for y in NO_PLAYOFFS:  # only the playoff lines have gaps; those regular seasons are in the data
+    for s in (po_share, po_acc):
         s[y] = np.nan
 po_win = (more3_win + rng.normal(.01, .03, len(YEARS))).where(~more3_win.isna())
 po_lop = (lopsided + rng.normal(.03, .03, len(YEARS))).clip(.05).where(~lopsided.isna())
@@ -104,7 +112,7 @@ def one(series: pd.Series) -> pd.DataFrame:
 
 def season_lines(series: pd.Series, kind: str = "percent", reference=None):
     charts.show(charts.trend_line(one(series), "Season", "Value", kind=kind,
-                                  missing=MISSING, reference=reference,
+                                  shade=SHORT_LINE, missing=MISSING, reference=reference,
                                   tick_label=label))
 
 
@@ -113,10 +121,13 @@ def season_band(series: pd.Series, kind: str = "percent"):
                                   shade=SHORT_LINE, missing=MISSING, tick_label=label))
 
 
-def groups(series_by_group: dict, highlight: str, kind: str = "percent"):
+def groups(series_by_group: dict, highlight: str, kind: str = "percent", playoffs: bool = False):
+    """playoffs: the chart has a playoff line, so the missing playoff seasons are flagged too."""
+    missing = sorted(MISSING + NO_PLAYOFFS) if playoffs else MISSING
     charts.show(charts.compare_lines(long(series_by_group), "Season", "Value", "Group",
-                                     kind=kind, highlight=highlight, missing=MISSING,
-                                     tick_label=label))
+                                     kind=kind, highlight=highlight, shade=SHORT_LINE,
+                                     missing=missing, tick_label=label,
+                                     missing_note=MISSING_NOTE if playoffs else None))
 
 
 def banner():
@@ -247,6 +258,7 @@ def shift():
         "Share": [.103, .202, .165]})
     charts.show(charts.ranked_bar(periods, "Period", "Share", kind="percent",
                                   highlight="During (1994-95 to 1996-97)"))
+    st.caption("The \"during\" period includes 1995-96, whose playoff games are missing from the data.")
 
 
 # ---------------------------------------------------------------------------
@@ -404,7 +416,9 @@ def lopsided_page():
 # 4. Whether the playoffs differ
 # ---------------------------------------------------------------------------
 KNOWN_RANGES = {  # figures the spec gives for two ranges
-    (2013, 2022): {"po_win": .674, "rs_win": .657, "po_lop": .200, "rs_lop": .160},
+    # AC-28: pooled three-point share of shots, 838 playoff and 11,979 regular-season games
+    (2013, 2022): {"po_win": .674, "rs_win": .657, "po_lop": .200, "rs_lop": .160,
+                   "po_share": .361, "rs_share": .339},
     (1985, 1994): {"po_win": .502, "rs_win": .516, "po_lop": .128, "rs_lop": .152},
 }
 
@@ -428,7 +442,8 @@ def playoffs():
     rs_w = known.get("rs_win", pooled(more3_win, first, last))
     po_l = known.get("po_lop", pooled(po_lop, first, last))
     rs_l = known.get("rs_lop", pooled(lopsided, first, last))
-    po_s, rs_s = pooled(po_share, first, last), pooled(rs_share, first, last)
+    po_s = known.get("po_share", pooled(po_share, first, last))
+    rs_s = known.get("rs_share", pooled(rs_share, first, last))
     span = label(first) if first == last else f"{label(first)} to {label(last)}"
     if po_w is None:
         charts.nothing_to_show(f"playoff games in {span}")
@@ -447,15 +462,18 @@ def playoffs():
         ])
     charts.headline("In the playoffs, threes are about the same share of shots as in the regular season",
                     "Share of shots that were threes, and three-point accuracy, by season, playoffs "
-                    "and regular season. Seasons with no playoff games are skipped. Question 9. "
-                    "Does not follow the season range.")
+                    "and regular season. Seasons whose playoff games are missing from the data show as "
+                    "gaps. Question 9. Does not follow the season range.")
     left, right = st.columns(2)
     with left:
         st.markdown("**Share of shots that were threes**")
-        groups({"Playoffs": po_share, "Regular season": rs_share}, "Playoffs")
+        groups({"Playoffs": po_share, "Regular season": rs_share}, "Playoffs", playoffs=True)
     with right:
         st.markdown("**Three-point accuracy**")
-        groups({"Playoffs": po_acc, "Regular season": rs_acc}, "Playoffs")
+        groups({"Playoffs": po_acc, "Regular season": rs_acc}, "Playoffs", playoffs=True)
+    st.caption("Playoffs for 1995-96, inside the shorter-line band, are missing from the data.")
+    if first <= 1995 <= last:
+        st.caption("The season range above includes 1995-96, so its playoff figures leave that season out.")
     if po_w is None:
         return
     left, right = st.columns(2)

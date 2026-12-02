@@ -19,7 +19,7 @@ the cover), then sections 1 to 4.
 
 | Q | Question | Chart | Why |
 |---|---|---|---|
-| 1 | 3-pt share of shots; 3s attempted per team per game | Two line charts (`trend_line`), with the 1994-95 to 1996-97 shorter-line seasons shaded and labeled; 2012-13 marked missing | Change over time |
+| 1 | 3-pt share of shots; 3s attempted per team per game | Two line charts (`trend_line`), with the 1994-95 to 1996-97 seasons shaded and labeled "League moved the line in, 1994-95 to 1996-97"; 2012-13 marked missing | Change over time |
 | 2 | 3-pt accuracy; share of points from 3s | Two line charts (`trend_line`), same shading and missing mark | Change over time |
 | 3 | Share of shots before, during and after the shorter line | Three horizontal bars (`ranked_bar`, percent), "during" in the accent color | Three periods compared |
 | 4, 12 | Win share, top five by accuracy vs the rest vs the bottom five | One chart, three lines (`compare_lines`), top five in the accent color | Change over time |
@@ -29,7 +29,7 @@ the cover), then sections 1 to 4.
 | 7 | Average winning margin; share of games won by 20+ | Two line charts (`trend_line`) | Change over time |
 | 8 | Margin and lopsided share by 3-point gap band | Three horizontal bars of the lopsided share (`ranked_bar`, percent), average margin in each label | Three bands compared |
 | 13 | Share of wins by 20+, top five vs the rest | Two charts (accuracy, attempts), two lines each (`compare_lines`) | Change over time |
-| 9 | Playoffs vs regular season: share of shots; accuracy | Two charts, two lines each (`compare_lines`); seasons with no playoffs are gaps | Change over time |
+| 9 | Playoffs vs regular season: share of shots; accuracy | Two charts, two lines each (`compare_lines`); playoff seasons missing from the data (1993-94, 1995-96, 1999-00, 2001-02, 2005-06) are gaps, flagged "Missing from the data"; band shown | Change over time |
 | 10 | Win share of the team that made more 3s, playoffs vs regular season | Two horizontal bars (`ranked_bar`, percent) | Two groups compared |
 | 11 | Share of games won by 20+, playoffs vs regular season | Two horizontal bars (`ranked_bar`, percent) | Two groups compared |
 | 14 | One-line answer to each brief question | Four rows: question, figures, one-sentence takeaway (no chart) | Words and exact figures at a glance |
@@ -118,8 +118,11 @@ Format: tile row, then four rows (st.container), no chart.
 |     (ranked_bar, percent: during 20.2% / after 16.5% / before 10.3%)|
 +------------------------------------------------------------------+
 Sidebar: page menu. No filters (all 37 seasons shown).
-Band label on the charts: "Shorter line, 1994-95 to 1996-97", written above
-the plot area so it never covers a line.
+Band label on EVERY trend chart in the dashboard (all sections): "League moved the line in,
+1994-95 to 1996-97", written above the plot area so it never covers a line.
+Confirmed 3-point attempts per team per game: 9.9 (1993-94), 15.3 (1994-95),
+16.8 (1996-97), 12.7 (1997-98).
+Q3 carries a note: 1995-96 playoffs, inside the "during" period, are missing from the data.
 ```
 
 #### 2. Whether three-point shooting wins (Brief question B)
@@ -183,14 +186,16 @@ Sidebar: page menu. No filters (all 37 seasons shown).
 | TAKEAWAY: Over 2013-14 to 2022-23 the team with more threes won   |
 | 67.4% of playoff games and 65.7% of regular-season games.         |
 +------------------------------------------------------------------+
-| [39.3% playoff 3-pt share] [67.4% playoff win share] [20.0% lopsided]|
-|  vs 38.7% regular season    vs 65.7% regular season  vs 16.0%     |
+| [36.1% playoff 3-pt share] [67.4% playoff win share] [20.0% lopsided]|
+|  vs 33.9% regular season    vs 65.7% regular season  vs 16.0%     |
 |  (all three tiles follow the season range; the first is pooled    |
-|   over the range. spec.md must define it: Spec Lead to add)       |
+|   over the range; AC-28 gives 36.1% vs 33.9% for 2013-14 to 2022-23)|
 +------------------------------------------------------------------+
 | Q9  Share of shots: playoffs vs regular season (compare_lines)    |
 |     |  Accuracy: playoffs vs regular season (compare_lines)       |
-|     (seasons with no playoffs are gaps; does not follow filter)   |
+|     (playoff seasons "Missing from the data" are gaps, flagged by  |
+|      dotted lines and one note below the axis; band on both; a    |
+|      note says 1995-96 playoffs are missing; ignores the filter)  |
 +------------------------------------------------------------------+
 | Q10 Win share of team with more 3s    | Q11 Share won by 20+      |
 |     (ranked_bar, percent: playoffs,   |     (ranked_bar, percent: |
