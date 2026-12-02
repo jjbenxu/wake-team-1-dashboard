@@ -125,10 +125,13 @@ def _mark(fig: go.Figure, shade: tuple | None, missing: list | None) -> None:
 def trend_line(
     df: pd.DataFrame, date: str, value: str, kind: str = "money",
     shade: tuple | None = None, missing: list | None = None,
+    reference: tuple | None = None,
 ) -> go.Figure:
     """Change over time: one line in the accent color, the latest value labeled.
 
     shade and missing: see _mark. A missing period is a gap in the line.
+    reference: (y, label), a thin gray line across the chart with a direct
+    label, such as (0.5, "50%: a coin flip").
     """
     data = df.sort_values(date)
     d3 = _D3[_kind(kind, data[value].abs().max())]
@@ -146,6 +149,13 @@ def trend_line(
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     _mark(fig, shade, missing)
+    if reference:
+        level, text = reference
+        fig.add_hline(
+            y=level, line_color=NEUTRAL, line_width=1, annotation_text=text,
+            annotation_position="bottom right",
+            annotation_font={"size": 12, "color": TEXT},
+        )
     return _house(fig, height=320)
 
 

@@ -25,7 +25,7 @@ the cover), then sections 1 to 4.
 | 4, 12 | Win share, top five by accuracy vs the rest vs the bottom five | One chart, three lines (`compare_lines`), top five in the accent color | Change over time |
 | 5, 12 | Win share, top five by attempts per game vs the rest vs the bottom five | Same as Q4 | Change over time |
 | 4, 5, 12, 27 | The selected season's top five and bottom five, by accuracy and by attempts per game | Four small tables (`st.dataframe`): team, measure, won, played | Exact values to look up |
-| 6 | Win share of the team that made more 3s | One line (`trend_line`), 50% marked in the caption | Change over time |
+| 6 | Win share of the team that made more 3s | One line (`trend_line`) with a thin gray 50% reference line, labeled "50%: a coin flip" | Change over time |
 | 7 | Average winning margin; share of games won by 20+ | Two line charts (`trend_line`) | Change over time |
 | 8 | Margin and lopsided share by 3-point gap band | Three horizontal bars of the lopsided share (`ranked_bar`, percent), average margin in each label | Three bands compared |
 | 13 | Share of wins by 20+, top five vs the rest | Two charts (accuracy, attempts), two lines each (`compare_lines`) | Change over time |
@@ -42,7 +42,7 @@ the cover), then sections 1 to 4.
 | 1. How far the shift has gone | Share of shots 38.8% (vs 3.8%); attempts per game 34.2 (vs 3.4); accuracy 36.0% (vs 28.6%); share of points 32.3% (vs 2.6%). All against 1985-86. |
 | 2. Whether three-point shooting wins | For the selected season: top five by accuracy win share (vs the rest); top five by attempts win share (vs the rest); bottom five by accuracy win share; win share of the team with more 3s (vs 42.8% in 1985-86) |
 | 3. Whether games are more lopsided | Average margin 11.2 points (vs 10.8); lopsided 15.6% (vs 12.8%); lopsided when out-made by 6+ 25.1% (vs 11.8% at 0 to 2) |
-| 4. Whether the playoffs differ | For the selected range, playoffs vs regular season: 3-pt share of shots; win share of the team with more 3s (67.4% vs 65.7% by default); lopsided share (20.0% vs 16.0% by default) |
+| 4. Whether the playoffs differ | For the selected range, playoffs vs regular season, all pooled over the range: 3-pt share of shots; win share of the team with more 3s (67.4% vs 65.7% by default); lopsided share (20.0% vs 16.0% by default) |
 
 ### Drawings
 
@@ -145,7 +145,7 @@ Band label on the charts: "Shorter line, 1994-95 to 1996-97".
 |   columns: Team | Measure | Won | Played                          |
 +------------------------------------------------------------------+
 | Q6  Win share of the team that made more 3s (trend_line,          |
-|     caption notes 50% = a coin flip, 2012-13 missing)             |
+|     thin gray 50% line labeled "50%: a coin flip", 2012-13 missing)|
 +------------------------------------------------------------------+
 Sidebar: page menu; Season (select box, 37 seasons, default 2022-23,
 2012-13 not offered). The filter moves the tiles and the four tables;
@@ -184,7 +184,8 @@ Sidebar: page menu. No filters (all 37 seasons shown).
 +------------------------------------------------------------------+
 | [39.3% playoff 3-pt share] [67.4% playoff win share] [20.0% lopsided]|
 |  vs 38.7% regular season    vs 65.7% regular season  vs 16.0%     |
-|  (tiles 2 and 3 follow the season range)                          |
+|  (all three tiles follow the season range; 39.3% and 38.7% are   |
+|   2022-23 only, placeholders until the range figure is computed)  |
 +------------------------------------------------------------------+
 | Q9  Share of shots: playoffs vs regular season (compare_lines)    |
 |     |  Accuracy: playoffs vs regular season (compare_lines)       |
@@ -198,7 +199,7 @@ Sidebar: page menu. No filters (all 37 seasons shown).
 | replaces the playoff bar, no error, no zero.                      |
 +------------------------------------------------------------------+
 Sidebar: page menu; Season range (two select boxes, first and last season,
-default 2013-14 to 2022-23). Filters move Q10, Q11 and tiles 2 and 3;
+default 2013-14 to 2022-23). Filters move Q10, Q11 and all three tiles;
 Q9 never moves.
 ```
 
@@ -238,7 +239,7 @@ change, with this file updated in the same commit.
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
 | Exact values someone will look up | A table | `st.dataframe` |
-| Two or three groups over time | Lines: the group the headline is about in the accent color, the others gray, each labeled at its end; optional light band for a period, and a mark for a missing period | `charts.compare_lines` (`trend_line` takes the same `shade` and `missing`) |
+| Two or three groups over time | Lines: the group the headline is about in the accent color, the others gray, each labeled at its end; optional light band for a period, and a mark for a missing period | `charts.compare_lines` (`trend_line` takes the same `shade` and `missing`; `trend_line` also takes `reference` for a labeled reference line) |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.
