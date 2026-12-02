@@ -31,6 +31,94 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
 
+def league_share_of_shots(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Three-point share of shots by season (spec: Three-point share of shots; AC-1).
+
+    Games in scope only (regular season and playoffs, 1985-86 to 2022-23),
+    both teams added. Three-point attempts / all field-goal attempts, from the
+    season's totals. 2012-13 is left out entirely (its regular season is
+    missing), so there are 37 rows.
+
+    One row per season, oldest first, with columns: season (the year it
+    started, 1985 for 1985-86), value (a share from 0 to 1, unrounded).
+    """
+    return _league_by_season(engine, "1.0 * fg3a / fga")
+
+
+def league_attempts_per_game(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Three-point attempts per team per game by season (spec; AC-2).
+
+    Games in scope only, both teams added: three-point attempts / (2 x games).
+    Every game counts, including games where nobody tried a three. 2012-13 is
+    left out entirely, so there are 37 rows.
+
+    One row per season, oldest first, with columns: season, value (attempts
+    per team per game, unrounded), games (games counted that season).
+    """
+    return _league_by_season(engine, "1.0 * fg3a / (2 * games)", ", games")
+
+
+def league_accuracy(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Three-point accuracy by season (spec: Three-point accuracy; AC-3).
+
+    Games in scope only, both teams added: three-pointers made / three-point
+    attempts, from the season's totals (not an average of game rates).
+    2012-13 is left out entirely, so there are 37 rows.
+
+    One row per season, oldest first, with columns: season, value (a share
+    from 0 to 1, unrounded).
+    """
+    return _league_by_season(engine, "1.0 * fg3m / fg3a")
+
+
+def league_share_of_points(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Share of points from three-pointers by season (spec; AC-4).
+
+    Games in scope only, both teams added: 3 x three-pointers made / points
+    scored, from the season's totals. 2012-13 is left out entirely, so there
+    are 37 rows.
+
+    One row per season, oldest first, with columns: season, value (a share
+    from 0 to 1, unrounded).
+    """
+    return _league_by_season(engine, "3.0 * fg3m / pts")
+
+
+# Each season's league totals, both teams added, over the games in scope
+# (regular season and playoffs, 1985-86 to 2022-23). A season with no
+# regular-season games is left out entirely: that is 2012-13, whose regular
+# season is missing from the data, so its playoffs alone would mislead.
+_LEAGUE_SEASON_SQL = """
+WITH season_totals AS (
+  SELECT RIGHT(season_id, 4)::int AS season,
+         SUM(fg3a_home + fg3a_away) AS fg3a,
+         SUM(fg3m_home + fg3m_away) AS fg3m,
+         SUM(fga_home + fga_away)   AS fga,
+         SUM(pts_home + pts_away)   AS pts,
+         COUNT(DISTINCT game_id)    AS games
+  FROM game
+  WHERE season_type IN ('Regular Season', 'Playoffs')
+    AND RIGHT(season_id, 4)::int BETWEEN 1985 AND 2022
+  GROUP BY RIGHT(season_id, 4)::int
+  HAVING COUNT(*) FILTER (WHERE season_type = 'Regular Season') > 0
+)
+SELECT season, {value} AS value{extra_columns}
+FROM season_totals
+ORDER BY season
+"""
+
+
+def _league_by_season(engine: sqlalchemy.Engine, value: str, extra_columns: str = "") -> pd.DataFrame:
+    """One league figure per season, oldest first.
+
+    `value` is a fixed formula over the season totals (fg3a, fg3m, fga, pts,
+    games); `extra_columns` adds season totals to the result as they are,
+    written with a leading comma (", games"). Only these fixed strings from
+    this file reach the SQL; nothing a viewer chooses does.
+    """
+    return read_sql(engine, _LEAGUE_SEASON_SQL.format(value=value, extra_columns=extra_columns))
+
+
 def top_five_teams(engine: sqlalchemy.Engine, season: int, measure: str) -> pd.DataFrame:
     """The season's five teams ranked highest on one measure (spec: Top five teams).
 
