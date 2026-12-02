@@ -1,0 +1,476 @@
+"""Mockup of every screen, with made-up numbers. Run it with:  streamlit run mockup.py
+
+It never connects to the database. Values are invented but plausible; where
+spec.md gives a figure (for example 38.8% of shots in 2022-23) the mockup uses
+it. Every headline, tile and chart goes through dashboard/charts.py, so the
+look is the dashboard's real look. design.md draws each screen.
+"""
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+from dashboard import charts
+from dashboard.charts import fmt
+
+st.set_page_config(page_title="Courtside: the three-point line", layout="wide")
+
+# ---------------------------------------------------------------------------
+# Made-up data. A season is named by the year it started: 2022 is 2022-23.
+# ---------------------------------------------------------------------------
+YEARS = [y for y in range(1985, 2023)]  # 2012 is in the list; its values are blank
+MISSING = [2012]
+NO_PLAYOFFS = [1993, 1995, 1999, 2001, 2005]
+SHORT_LINE = (1993.5, 1996.5, "Shorter line, 1994-95 to 1996-97")
+rng = np.random.default_rng(6020)
+
+
+def label(year: int) -> str:
+    return f"{year}-{str(year + 1)[2:]}"
+
+
+def curve(anchors: dict, noise: float = 0.0) -> pd.Series:
+    """A season-by-season series that passes through the anchor points."""
+    xs, ys = zip(*sorted(anchors.items()))
+    values = np.interp(YEARS, xs, ys) + rng.normal(0, noise, len(YEARS))
+    series = pd.Series(values, index=YEARS)
+    for year, value in anchors.items():
+        series[year] = value
+    series[MISSING] = np.nan
+    return series
+
+
+share = curve({1985: .038, 1991: .09, 1993: .115, 1994: .18, 1995: .21, 1996: .215,
+               1997: .17, 1999: .165, 2005: .18, 2010: .22, 2015: .28, 2019: .36, 2022: .388})
+attempts = share * 88.0
+accuracy = curve({1985: .286, 1990: .33, 1994: .355, 1999: .345, 2010: .355, 2022: .360}, .003)
+avg_pts = pd.Series(np.interp(YEARS, [1985, 2022], [110, 112]), index=YEARS)
+pts_share = 3 * attempts * accuracy / avg_pts
+more3_win = curve({1985: .428, 1995: .52, 2005: .58, 2015: .64, 2022: .669}, .012)
+margin = curve({1985: 10.8, 2022: 11.2}, .35)
+lopsided = curve({1985: .128, 2022: .156}, .007)
+
+# Win share of top five, the rest of the league and the bottom five.
+win = {
+    "accuracy": {
+        "Top five": curve({1985: .52, 2015: .688, 2022: .585}, .02),
+        "Rest of league": curve({1985: .49, 2015: .462, 2022: .483}, .006),
+        "Bottom five": curve({1985: .46, 2015: .459, 2022: .38}, .02),
+    },
+    "attempts": {
+        "Top five": curve({1985: .51, 2015: .637, 2022: .571}, .02),
+        "Rest of league": curve({1985: .495, 2015: .473, 2022: .486}, .006),
+        "Bottom five": curve({1985: .48, 2015: .483, 2022: .488}, .02),
+    },
+}
+# Share of wins that were by 20 points or more.
+wins20 = {
+    "accuracy": {
+        "Top five": curve({1985: .12, 2015: .17, 2022: .167}, .01),
+        "Rest of league": curve({1985: .125, 2015: .134, 2022: .154}, .006),
+    },
+    "attempts": {
+        "Top five": curve({1985: .125, 2015: .18, 2022: .171}, .01),
+        "Rest of league": curve({1985: .125, 2015: .132, 2022: .153}, .006),
+    },
+}
+# Playoffs: a little different from the regular season; blank where no playoffs.
+po_share = (share + rng.normal(0.004, .004, len(YEARS))).where(~share.isna())
+po_share[2022] = .393
+rs_share = share.copy()
+rs_share[2022] = .387
+po_acc = accuracy - .005
+po_acc[2022], rs_acc = .351, accuracy.copy()
+rs_acc[2022] = .361
+for y in NO_PLAYOFFS:
+    for s in (po_share, rs_share, po_acc, rs_acc):
+        s[y] = np.nan
+po_win = (more3_win + rng.normal(.01, .03, len(YEARS))).where(~more3_win.isna())
+po_lop = (lopsided + rng.normal(.03, .03, len(YEARS))).clip(.05).where(~lopsided.isna())
+for y in NO_PLAYOFFS:
+    po_win[y] = po_lop[y] = np.nan
+
+
+def long(series_by_group: dict) -> pd.DataFrame:
+    """Several series into one table with a Season, Value and Group column."""
+    frames = [pd.DataFrame({"Season": YEARS, "Value": s.values, "Group": g})
+              for g, s in series_by_group.items()]
+    return pd.concat(frames, ignore_index=True)
+
+
+def one(series: pd.Series) -> pd.DataFrame:
+    return pd.DataFrame({"Season": YEARS, "Value": series.values})
+
+
+def season_lines(series: pd.Series, kind: str = "percent", reference=None):
+    charts.show(charts.trend_line(one(series), "Season", "Value", kind=kind,
+                                  missing=MISSING, reference=reference))
+
+
+def season_band(series: pd.Series, kind: str = "percent"):
+    charts.show(charts.trend_line(one(series), "Season", "Value", kind=kind,
+                                  shade=SHORT_LINE, missing=MISSING))
+
+
+def groups(series_by_group: dict, highlight: str, kind: str = "percent"):
+    charts.show(charts.compare_lines(long(series_by_group), "Season", "Value", "Group",
+                                     kind=kind, highlight=highlight, missing=MISSING))
+
+
+def banner():
+    st.warning("Mockup: made-up numbers")
+
+
+# ---------------------------------------------------------------------------
+# Cover
+# ---------------------------------------------------------------------------
+def cover():
+    banner()
+    st.title("Courtside Basketball: the three-point line")
+    st.caption("Database: courtside")
+    st.markdown(
+        """
+**From:** Aubrey Lamar, Head of League Operations, Courtside Basketball<br>
+**To:** Team Slow Burn, Analytics<br>
+**Subject:** Evidence for the three-point line proposal ahead of the rules review
+
+Team,
+
+The annual rules review convenes on June 18, and the competition committee has asked me to bring a recommendation on one proposal: moving the three-point line back. It is the most consequential change on this year's agenda, and I intend to make the recommendation on evidence, not on opinion.
+
+The case for the change rests on the view that the modern game has become over-reliant on the long-range shot, that clubs cannot succeed without it, and that it is producing too many games decided early. I have heard all three claims many times and have not seen any of them demonstrated.
+
+To make the call, I need answers to four questions:
+
+1. **How has shot selection shifted over the modern era?**
+2. **Do the best three-point shooting teams win more?**
+3. **Are strong three-point teams making games more lopsided?**
+4. **Does any of this look different in the playoffs than in the regular season?**
+
+One requirement: limit the analysis to regular season and playoff games. Preseason and All-Star games are exhibitions, and the committee will not accept conclusions drawn from them.
+
+I will have limited time in front of the committee, so I need something I can use to make a clear call.
+
+Regards,
+Aubrey Lamar
+""",
+        unsafe_allow_html=True,
+    )
+
+
+# ---------------------------------------------------------------------------
+# The bottom line
+# ---------------------------------------------------------------------------
+def bottom_line():
+    banner()
+    st.title("The bottom line")
+    charts.headline(
+        "Three-pointers went from 3.8% to 38.8% of shots; the four answers below "
+        "lay out what goes with that, and the call is yours.",
+        "Fixed figures: 1985-86, 2022-23 and the last ten seasons (2013-14 to 2022-23). "
+        "Regular-season and playoff games only. No filters.",
+    )
+    charts.kpi_row([
+        {"label": "Three-point share of shots, 2022-23", "value": .388, "kind": "percent",
+         "delta": .388 - .038, "versus": "vs 3.8% in 1985-86"},
+        {"label": "Win share, top five by accuracy, 2022-23", "value": .585, "kind": "percent",
+         "delta": .585 - .380, "versus": "vs 38.0% bottom five"},
+        {"label": "Games won by 20+ points, 2022-23", "value": .156, "kind": "percent",
+         "delta": .156 - .128, "versus": "vs 12.8% in 1985-86"},
+        {"label": "Playoff win share, team with more threes", "value": .674, "kind": "percent",
+         "delta": .674 - .657, "versus": "vs 65.7% regular season"},
+    ])
+    rows = [
+        ("A", "How has shot selection shifted over the modern era?",
+         "Three-pointers are now 38.8% of shots, up from 3.8% in 1985-86.",
+         "the share keeps rising.", "it has levelled off."),
+        ("B", "Do the best three-point shooting teams win more?",
+         "In 2022-23 the top five teams by accuracy won 58.5% of their games and the bottom five 38.0%.",
+         "the best win clearly more and the worst clearly less.",
+         "poor shooters win about as often as everyone else."),
+        ("C", "Are strong three-point teams making games more lopsided?",
+         "Games won by 20 points or more went from 12.8% of games in 1985-86 to 15.6% in 2022-23.",
+         "they are more common, most of all where one team out-shoots the other.",
+         "they are no more common than before."),
+        ("D", "Does any of this look different in the playoffs?",
+         "From 2013-14 to 2022-23 the team that made more threes won 67.4% of playoff games and 65.7% of regular-season games.",
+         "the playoffs show the same pattern.", "they do not."),
+    ]
+    for letter, question, takeaway, back, leave in rows:
+        with st.container(border=True):
+            st.markdown(f"**{letter}. {question}**")
+            st.write(takeaway)
+            st.caption(f"Points toward moving the line back if: {back}  \n"
+                       f"Points toward leaving it if: {leave}")
+
+
+# ---------------------------------------------------------------------------
+# 1. How far the shift has gone
+# ---------------------------------------------------------------------------
+def shift():
+    banner()
+    st.title("1. How far the shift has gone")
+    charts.headline("Three-pointers went from 3.8% to 38.8% of all shots.",
+                    "Both teams' shots, regular season and playoffs, 1985-86 to 2022-23. "
+                    "Season = the year it started. 2012-13 is missing from the data.")
+    charts.kpi_row([
+        {"label": "Share of shots", "value": .388, "kind": "percent", "delta": .35, "versus": "vs 3.8% in 1985-86"},
+        {"label": "Attempts per team per game", "value": 34.2, "kind": "decimal", "delta": 30.8, "versus": "vs 3.4 in 1985-86"},
+        {"label": "Three-point accuracy", "value": .360, "kind": "percent", "delta": .074, "versus": "vs 28.6% in 1985-86"},
+        {"label": "Share of points", "value": .323, "kind": "percent", "delta": .297, "versus": "vs 2.6% in 1985-86"},
+    ])
+    left, right = st.columns(2)
+    with left:
+        charts.headline("Threes are 38.8% of shots, up from 3.8%",
+                        "Three-point attempts / all shots, both teams. Question 1.")
+        season_band(share)
+    with right:
+        charts.headline("A team now attempts 34.2 threes a game, up from 3.4",
+                        "Three-point attempts per team per game. Question 1.")
+        season_band(attempts, kind="decimal")
+    left, right = st.columns(2)
+    with left:
+        charts.headline("Accuracy rose from 28.6% to 36.0%",
+                        "Threes made / threes attempted, both teams. Question 2.")
+        season_band(accuracy)
+    with right:
+        charts.headline("Threes now supply 32.3% of points, up from 2.6%",
+                        "3 x threes made / points scored, both teams. Question 2.")
+        season_band(pts_share)
+    charts.headline("With the shorter line, threes were 20.2% of shots, against 10.3% before and 16.5% after",
+                    "Share of shots pooled over three seasons each: 1991-92 to 1993-94, "
+                    "1994-95 to 1996-97, 1997-98 to 1999-00. Question 3.")
+    periods = pd.DataFrame({
+        "Period": ["Before (1991-92 to 1993-94)", "During (1994-95 to 1996-97)", "After (1997-98 to 1999-00)"],
+        "Share": [.103, .202, .165]})
+    charts.show(charts.ranked_bar(periods, "Period", "Share", kind="percent",
+                                  highlight="During (1994-95 to 1996-97)"))
+
+
+# ---------------------------------------------------------------------------
+# 2. Whether three-point shooting wins
+# ---------------------------------------------------------------------------
+TEAMS = ["Philadelphia 76ers", "Golden State Warriors", "LA Clippers", "Denver Nuggets",
+         "Brooklyn Nets", "Boston Celtics", "Dallas Mavericks", "Milwaukee Bucks", "Utah Jazz",
+         "Houston Rockets", "Chicago Bulls", "San Antonio Spurs", "Miami Heat", "Phoenix Suns",
+         "Atlanta Hawks", "Toronto Raptors", "Detroit Pistons", "Orlando Magic", "Indiana Pacers",
+         "Memphis Grizzlies"]
+
+
+def team_tables(year: int) -> dict:
+    """Made-up top-five and bottom-five tables for one season."""
+    if year == 2022:
+        acc_top = [("Philadelphia 76ers", .387, 54), ("Golden State Warriors", .385, 44),
+                   ("LA Clippers", .381, 44), ("Denver Nuggets", .379, 53), ("Brooklyn Nets", .378, 45)]
+        vol_top = [("Golden State Warriors", 43.2, 44), ("Boston Celtics", 42.6, 57),
+                   ("Dallas Mavericks", 41.0, 38), ("Milwaukee Bucks", 40.3, 58), ("Utah Jazz", 37.8, 37)]
+        acc_bot = [("Houston Rockets", .333, 22), ("Orlando Magic", .340, 34), ("Detroit Pistons", .342, 17),
+                   ("San Antonio Spurs", .344, 22), ("Chicago Bulls", .346, 40)]
+        vol_bot = [("Memphis Grizzlies", 32.0, 51), ("Detroit Pistons", 31.5, 17),
+                   ("Orlando Magic", 31.1, 34), ("Chicago Bulls", 30.9, 40), ("Miami Heat", 30.0, 44)]
+    else:
+        r = np.random.default_rng(year)
+        names = list(r.permutation(TEAMS))
+        if year == 2015:
+            names.remove("Golden State Warriors")
+            names.insert(0, "Golden State Warriors")
+            acc_top = [("Golden State Warriors", .416, 73)]
+            vol_top = [("Golden State Warriors", 31.6, 73)]
+        else:
+            acc_top, vol_top = [], []
+        for i, n in enumerate(names):
+            if len(acc_top) < 5 and n != "Golden State Warriors":
+                acc_top.append((n, round(.40 - .005 * i, 3), int(r.integers(30, 65))))
+        vol_names = list(r.permutation(TEAMS))
+        for i, n in enumerate(vol_names):
+            if len(vol_top) < 5 and n != "Golden State Warriors":
+                vol_top.append((n, round(30 - .8 * i, 1), int(r.integers(30, 65))))
+        acc_bot = [(n, round(.32 + .004 * i, 3), int(r.integers(20, 50))) for i, n in enumerate(r.permutation(TEAMS)[:5])]
+        vol_bot = [(n, round(14 + .7 * i, 1), int(r.integers(20, 50))) for i, n in enumerate(r.permutation(TEAMS)[:5])]
+    return {"acc_top": acc_top, "vol_top": vol_top, "acc_bot": acc_bot, "vol_bot": vol_bot}
+
+
+def team_frame(rows: list, measure: str, percent: bool) -> pd.DataFrame:
+    return pd.DataFrame({
+        "Team": [r[0] for r in rows],
+        measure: [f"{r[1]:.1%}" if percent else f"{r[1]:.1f}" for r in rows],
+        "Games won": [r[2] for r in rows],
+        "Games played": 82,
+    })
+
+
+def wins():
+    banner()
+    st.title("2. Whether three-point shooting wins")
+    seasons = [y for y in YEARS if y != 2012]
+    year = st.sidebar.selectbox("Season", seasons[::-1], format_func=label, index=0)
+    i = YEARS.index(year)
+    top_a, rest_a, bot_a = (win["accuracy"][g][year] for g in ("Top five", "Rest of league", "Bottom five"))
+    top_v, rest_v = win["attempts"]["Top five"][year], win["attempts"]["Rest of league"][year]
+    charts.headline(
+        f"In {label(year)} the top five three-point teams by accuracy won {fmt(top_a, 'percent')} of "
+        f"their games, the rest of the league {fmt(rest_a, 'percent')}.",
+        f"Regular season only. Season selected: {label(year)}. Win share = games won / games played, "
+        "pooled over the group.")
+    charts.kpi_row([
+        {"label": "Top five by accuracy: win share", "value": top_a, "kind": "percent",
+         "delta": top_a - rest_a, "versus": f"vs {fmt(rest_a, 'percent')} rest of league"},
+        {"label": "Top five by attempts: win share", "value": top_v, "kind": "percent",
+         "delta": top_v - rest_v, "versus": f"vs {fmt(rest_v, 'percent')} rest of league"},
+        {"label": "Bottom five by accuracy: win share", "value": bot_a, "kind": "percent",
+         "delta": bot_a - rest_a, "versus": f"vs {fmt(rest_a, 'percent')} rest of league"},
+        {"label": "Win share, team with more threes", "value": more3_win[year], "kind": "percent",
+         "delta": more3_win[year] - .428, "versus": "vs 42.8% in 1985-86"},
+    ])
+    charts.headline("The best three-point shooters have won more than the rest, and the worst less",
+                    "Win share by season: top five, rest of the league and bottom five by three-point "
+                    "accuracy. Regular season. Questions 4 and 12. Does not follow the Season filter.")
+    groups(win["accuracy"], "Top five")
+    charts.headline("The pattern is similar for the teams that attempt the most threes",
+                    "Win share by season: top five, rest and bottom five by three-point attempts per "
+                    "game. Regular season. Questions 5 and 12. Does not follow the Season filter.")
+    groups(win["attempts"], "Top five")
+    t = team_tables(year)
+    charts.headline(f"The teams behind the {label(year)} figures",
+                    f"Top five and bottom five by each measure, {label(year)}, regular season, with "
+                    "the name each team used that season.")
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Top five by accuracy**")
+        st.dataframe(team_frame(t["acc_top"], "Accuracy", True), hide_index=True, width="stretch")
+        st.markdown("**Bottom five by accuracy**")
+        st.dataframe(team_frame(t["acc_bot"], "Accuracy", True), hide_index=True, width="stretch")
+    with right:
+        st.markdown("**Top five by attempts per game**")
+        st.dataframe(team_frame(t["vol_top"], "Attempts per game", False), hide_index=True, width="stretch")
+        st.markdown("**Bottom five by attempts per game**")
+        st.dataframe(team_frame(t["vol_bot"], "Attempts per game", False), hide_index=True, width="stretch")
+    charts.headline("The team that made more threes won 66.9% of games in 2022-23, up from 42.8% in 1985-86",
+                    "Win share of the team with more threes made; games with equal threes left out. "
+                    "Regular season and playoffs. Question 6. Does not follow the Season filter.")
+    season_lines(more3_win, reference=(0.5, "50%: a coin flip"))
+
+
+# ---------------------------------------------------------------------------
+# 3. Whether games are more lopsided
+# ---------------------------------------------------------------------------
+def lopsided_page():
+    banner()
+    st.title("3. Whether games are more lopsided")
+    charts.headline("Games won by 20+ points rose from 12.8% to 15.6%, and reach 25.1% "
+                    "when one team makes 6 or more threes more than the other.",
+                    "All 37 seasons, regular season and playoffs. 20+ points = a lopsided game.")
+    charts.kpi_row([
+        {"label": "Average winning margin, 2022-23", "value": 11.2, "kind": "decimal", "delta": .4, "versus": "vs 10.8 in 1985-86"},
+        {"label": "Games won by 20+, 2022-23", "value": .156, "kind": "percent", "delta": .028, "versus": "vs 12.8% in 1985-86"},
+        {"label": "Won by 20+ when out-made by 6+ threes", "value": .251, "kind": "percent", "delta": .133, "versus": "vs 11.8% at 0 to 2"},
+    ])
+    left, right = st.columns(2)
+    with left:
+        charts.headline("The average winning margin is 11.2 points, up from 10.8",
+                        "Average of winner's points minus loser's points. Question 7.")
+        season_lines(margin, kind="decimal")
+    with right:
+        charts.headline("15.6% of games are won by 20+ points, up from 12.8%",
+                        "Share of games won by 20 points or more. Question 7.")
+        season_lines(lopsided)
+    charts.headline("Games where one team out-makes the other by 6+ threes are won by 20+ points 25.1% of the time",
+                    "Share won by 20+ points, by the gap in threes made between the teams, all "
+                    "44,909 games in scope. Question 8.")
+    bands = pd.DataFrame({
+        "Gap in threes made": ["6 or more (7,447 games, avg margin 13.8)",
+                               "3 to 5 (14,702 games, avg margin 10.9)",
+                               "0 to 2 (22,760 games, avg margin 10.4)"],
+        "Share won by 20+": [.251, .142, .118]})
+    charts.show(charts.ranked_bar(bands, "Gap in threes made", "Share won by 20+", kind="percent"))
+    charts.headline("Top five three-point teams win by 20+ a little more often than the rest",
+                    "Share of each group's wins that were by 20+ points. Regular season. Question 13.")
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**By accuracy**")
+        groups(wins20["accuracy"], "Top five")
+    with right:
+        st.markdown("**By attempts per game**")
+        groups(wins20["attempts"], "Top five")
+
+
+# ---------------------------------------------------------------------------
+# 4. Whether the playoffs differ
+# ---------------------------------------------------------------------------
+KNOWN_RANGES = {  # figures the spec gives for two ranges
+    (2013, 2022): {"po_win": .674, "rs_win": .657, "po_lop": .200, "rs_lop": .160},
+    (1985, 1994): {"po_win": .502, "rs_win": .516, "po_lop": .128, "rs_lop": .152},
+}
+
+
+def pooled(series: pd.Series, a: int, b: int):
+    part = series[(series.index >= a) & (series.index <= b)].dropna()
+    return None if part.empty else float(part.mean())
+
+
+def playoffs():
+    banner()
+    st.title("4. Whether the playoffs differ")
+    seasons = [y for y in YEARS if y != 2012]
+    first = st.sidebar.selectbox("First season", seasons, format_func=label, index=seasons.index(2013))
+    last = st.sidebar.selectbox("Last season", seasons, format_func=label, index=seasons.index(2022))
+    if first > last:
+        charts.nothing_to_show("a range that ends before it starts")
+        return
+    known = KNOWN_RANGES.get((first, last), {})
+    po_w = known.get("po_win", pooled(po_win, first, last))
+    rs_w = known.get("rs_win", pooled(more3_win, first, last))
+    po_l = known.get("po_lop", pooled(po_lop, first, last))
+    rs_l = known.get("rs_lop", pooled(lopsided, first, last))
+    po_s, rs_s = pooled(po_share, first, last), pooled(rs_share, first, last)
+    span = label(first) if first == last else f"{label(first)} to {label(last)}"
+    if po_w is None:
+        charts.nothing_to_show(f"playoff games in {span}")
+    else:
+        charts.headline(
+            f"Over {span} the team that made more threes won {fmt(po_w, 'percent')} of playoff games "
+            f"and {fmt(rs_w, 'percent')} of regular-season games.",
+            f"Pooled over every game in {span}. Playoffs compared with the regular season.")
+        charts.kpi_row([
+            {"label": "Playoff share of shots that were threes", "value": po_s, "kind": "percent",
+             "delta": po_s - rs_s, "versus": f"vs {fmt(rs_s, 'percent')} regular season"},
+            {"label": "Playoff win share, team with more threes", "value": po_w, "kind": "percent",
+             "delta": po_w - rs_w, "versus": f"vs {fmt(rs_w, 'percent')} regular season"},
+            {"label": "Playoff games won by 20+", "value": po_l, "kind": "percent",
+             "delta": po_l - rs_l, "versus": f"vs {fmt(rs_l, 'percent')} regular season"},
+        ])
+    charts.headline("In the playoffs, threes are about the same share of shots as in the regular season",
+                    "Share of shots that were threes, and three-point accuracy, by season, playoffs "
+                    "and regular season. Seasons with no playoff games are skipped. Question 9. "
+                    "Does not follow the season range.")
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Share of shots that were threes**")
+        groups({"Playoffs": po_share, "Regular season": rs_share}, "Playoffs")
+    with right:
+        st.markdown("**Three-point accuracy**")
+        groups({"Playoffs": po_acc, "Regular season": rs_acc}, "Playoffs")
+    if po_w is None:
+        return
+    left, right = st.columns(2)
+    with left:
+        charts.headline(f"The team with more threes won {fmt(po_w, 'percent')} of playoff games",
+                        f"Win share of the team that made more threes, {span}. Question 10.")
+        df = pd.DataFrame({"Games": ["Playoffs", "Regular season"], "Win share": [po_w, rs_w]})
+        charts.show(charts.ranked_bar(df, "Games", "Win share", kind="percent", highlight="Playoffs"))
+    with right:
+        charts.headline(f"{fmt(po_l, 'percent')} of playoff games were won by 20+ points",
+                        f"Share of games won by 20 points or more, {span}. Question 11.")
+        df = pd.DataFrame({"Games": ["Playoffs", "Regular season"], "Share won by 20+": [po_l, rs_l]})
+        charts.show(charts.ranked_bar(df, "Games", "Share won by 20+", kind="percent", highlight="Playoffs"))
+
+
+pages = [
+    st.Page(cover, title="Cover", url_path="cover", default=True),
+    st.Page(bottom_line, title="The bottom line", url_path="bottom-line"),
+    st.Page(shift, title="1. How far the shift has gone", url_path="shift"),
+    st.Page(wins, title="2. Whether three-point shooting wins", url_path="wins"),
+    st.Page(lopsided_page, title="3. Whether games are more lopsided", url_path="lopsided"),
+    st.Page(playoffs, title="4. Whether the playoffs differ", url_path="playoffs"),
+]
+st.navigation(pages).run()

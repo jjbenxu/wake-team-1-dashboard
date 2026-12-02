@@ -257,7 +257,7 @@ the chart with the team before building it, and add a row here.
 ### Numbers
 
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
-  with separators (1,234); percentages to one decimal (12.3%).
+  with separators (1,234); percentages to one decimal (12.3%); averages such as attempts per game or points of margin to one decimal (34.2).
 - Bars start at zero.
 
 ### Color
