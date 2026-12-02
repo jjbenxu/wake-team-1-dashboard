@@ -102,15 +102,21 @@ WITH season_totals AS (
   GROUP BY RIGHT(season_id, 4)::int
   HAVING COUNT(*) FILTER (WHERE season_type = 'Regular Season') > 0
 )
-SELECT season, {value} AS value{extra}
+SELECT season, {value} AS value{extra_columns}
 FROM season_totals
 ORDER BY season
 """
 
 
-def _league_by_season(engine: sqlalchemy.Engine, value: str, extra: str = "") -> pd.DataFrame:
-    """One league figure per season: `value` is a fixed formula over the season totals."""
-    return read_sql(engine, _LEAGUE_SEASON_SQL.format(value=value, extra=extra))
+def _league_by_season(engine: sqlalchemy.Engine, value: str, extra_columns: str = "") -> pd.DataFrame:
+    """One league figure per season, oldest first.
+
+    `value` is a fixed formula over the season totals (fg3a, fg3m, fga, pts,
+    games); `extra_columns` adds season totals to the result as they are,
+    written with a leading comma (", games"). Only these fixed strings from
+    this file reach the SQL; nothing a viewer chooses does.
+    """
+    return read_sql(engine, _LEAGUE_SEASON_SQL.format(value=value, extra_columns=extra_columns))
 
 
 def top_five_teams(engine: sqlalchemy.Engine, season: int, measure: str) -> pd.DataFrame:
