@@ -90,12 +90,13 @@ Sidebar: page menu only. Look is the team's, from Make it yours.
 |    Leave if: no more common than before.                          |
 | D  Is the playoff picture different?          (Q14, from Q10)     |
 |    2013-14 to 2022-23: team with more 3s won 67.4% of playoff     |
-|    games, 65.7% of regular-season games.                          |
+|    games, 65.7% of regular-season games (Q10); 3s were 36.1% of   |
+|    playoff shots, 33.9% of regular-season shots (Q15, AC-24).     |
 |    Back if: playoffs show the same pattern.                       |
 |    Leave if: they do not.                                         |
 +------------------------------------------------------------------+
 Sidebar: page menu only. No filters; figures are fixed.
-Format: tile row, then four rows (st.container), no chart.
+Format: tile row, then four rows (st.container), no chart. Q15 sits inside row D, not in a fifth row.
 ```
 
 #### 1. How far the shift has gone (Brief question A)
@@ -280,6 +281,12 @@ the chart with the team before building it, and add a row here.
   with a label every ten seasons, and ends at the last season with data
   (`tick_label` on `trend_line` and `compare_lines`). The "Missing from the
   data" note sits below the season labels with clear space between them.
+- **Rule for the real build: never interpolate a missing season.** A season
+  with no data (2012-13 regular season; playoffs for 1993-94, 1995-96,
+  1999-00, 2001-02, 2005-06) is always a gap in the line, marked "Missing
+  from the data". Do not fill it by drawing across it, averaging its
+  neighbors, or carrying a value forward, and do not call it "no playoffs".
+  (The mockup's made-up numbers may fill gaps; the build must not.)
 
 ### Color
 

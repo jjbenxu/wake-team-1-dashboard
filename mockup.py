@@ -206,7 +206,8 @@ def bottom_line():
          "they are more common, most of all where one team out-shoots the other.",
          "they are no more common than before."),
         ("D", "Does any of this look different in the playoffs?",
-         "From 2013-14 to 2022-23 the team that made more threes won 67.4% of playoff games and 65.7% of regular-season games.",
+         "From 2013-14 to 2022-23 the team that made more threes won 67.4% of playoff games and 65.7% of regular-season games, "
+         "and threes were 36.1% of playoff shots against 33.9% of regular-season shots.",
          "the playoffs show the same pattern.", "they do not."),
     ]
     for letter, question, takeaway, back, leave in rows:
