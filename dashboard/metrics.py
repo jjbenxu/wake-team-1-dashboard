@@ -31,7 +31,6 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
 
-
 def top_five_teams(engine: sqlalchemy.Engine, season: int, measure: str) -> pd.DataFrame:
     """The season's five teams ranked highest on one measure (spec: Top five teams).
 
