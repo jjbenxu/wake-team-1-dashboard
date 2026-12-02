@@ -44,7 +44,163 @@ the cover), then sections 1 to 4.
 | 3. Whether games are more lopsided | Average margin 11.2 points (vs 10.8); lopsided 15.6% (vs 12.8%); lopsided when out-made by 6+ 25.1% (vs 11.8% at 0 to 2) |
 | 4. Whether the playoffs differ | For the selected range, playoffs vs regular season: 3-pt share of shots; win share of the team with more 3s (67.4% vs 65.7% by default); lopsided share (20.0% vs 16.0% by default) |
 
-<The text wireframe of each screen goes below, drawn in step 2.>
+### Drawings
+
+Six screens, one page each, switched from the sidebar menu (pages, not tabs,
+so each page keeps its own sidebar filter). The takeaway sentences below show
+the 2022-23 / default-filter wording; the app computes them from the data.
+Each section's headline is its takeaway with the number (`charts.headline`),
+with one caption under it (metric, period, filters).
+
+#### Cover (first in the menu)
+
+```
++------------------------------------------------------------------+
+| Courtside Basketball: the three-point line                        |
+| Database: courtside                                               |
+|                                                                   |
+| [the stakeholder brief, word for word]                            |
++------------------------------------------------------------------+
+Sidebar: page menu only. Look is the team's, from Make it yours.
+```
+
+#### The bottom line (first screen after the cover)
+
+```
++------------------------------------------------------------------+
+| TAKEAWAY: Three-pointers went from 3.8% to 38.8% of shots, and    |
+| the figures below show what goes with that. The call is yours.    |
++------------------------------------------------------------------+
+| [38.8% share of shots] [58.5% top five win] [15.6% lopsided]      |
+| [67.4% playoff win share of team with more 3s]                    |
+|  vs 3.8% in 1985-86     vs 38.0% bottom five  vs 12.8% in 1985-86 |
+|                                         vs 65.7% regular season   |
++------------------------------------------------------------------+
+| A  How far has shot selection shifted?        (Q14, from Q1)      |
+|    38.8% of shots in 2022-23, up from 3.8% in 1985-86.            |
+|    Points toward moving the line back if: the share keeps rising. |
+|    Points toward leaving it if: it has levelled off.              |
+| B  Do the best three-point teams win more?    (Q14, from Q4, Q12) |
+|    58.5% for the top five by accuracy vs 38.0% for the bottom.    |
+|    Back if: best win clearly more, worst clearly less.            |
+|    Leave if: poor shooters win about as often as everyone.        |
+| C  Are games more lopsided?                   (Q14, from Q7)      |
+|    15.6% won by 20+ in 2022-23, up from 12.8% in 1985-86.         |
+|    Back if: more common, most where one team out-shoots the other.|
+|    Leave if: no more common than before.                          |
+| D  Is the playoff picture different?          (Q14, from Q10)     |
+|    2013-14 to 2022-23: team with more 3s won 67.4% of playoff     |
+|    games, 65.7% of regular-season games.                          |
+|    Back if: playoffs show the same pattern.                       |
+|    Leave if: they do not.                                         |
++------------------------------------------------------------------+
+Sidebar: page menu only. No filters; figures are fixed.
+Format: tile row, then four rows (st.container), no chart.
+```
+
+#### 1. How far the shift has gone (Brief question A)
+
+```
++------------------------------------------------------------------+
+| TAKEAWAY: Three-pointers went from 3.8% to 38.8% of all shots.    |
++------------------------------------------------------------------+
+| [38.8% share]  [34.2 attempts/game] [36.0% accuracy] [32.3% pts]  |
+|  vs 3.8%        vs 3.4               vs 28.6%         vs 2.6%     |
++------------------------------------------------------------------+
+| Q1  Three-point share of shots     |  Attempts per team per game  |
+|     (trend_line, band on 1994-97,  |  (trend_line, same band,     |
+|      2012-13 marked missing)       |   2012-13 marked missing)    |
++------------------------------------------------------------------+
+| Q2  Three-point accuracy           |  Share of points from 3s     |
+|     (trend_line, band, missing)    |  (trend_line, band, missing) |
++------------------------------------------------------------------+
+| Q3  Share of shots before, during, after the shorter line         |
+|     (ranked_bar, percent: during 20.2% / after 16.5% / before 10.3%)|
++------------------------------------------------------------------+
+Sidebar: page menu. No filters (all 37 seasons shown).
+Band label on the charts: "Shorter line, 1994-95 to 1996-97".
+```
+
+#### 2. Whether three-point shooting wins (Brief question B)
+
+```
++------------------------------------------------------------------+
+| TAKEAWAY: In 2022-23 the top five three-point teams won 58.5% of  |
+| games, the rest of the league 48.3%.                              |
++------------------------------------------------------------------+
+| [58.5% top 5 accuracy] [57.1% top 5 attempts] [38.0% bottom 5]    |
+|  vs 48.3% rest          vs 48.6% rest           accuracy          |
+| [66.9% team with more 3s]                                         |
+|  vs 42.8% in 1985-86                                              |
++------------------------------------------------------------------+
+| Q4, Q12  Win share by accuracy: top five / rest / bottom five     |
+|          (compare_lines, top five in accent, 2012-13 missing)     |
++------------------------------------------------------------------+
+| Q5, Q12  Win share by attempts per game: top five / rest / bottom |
+|          (compare_lines, same)                                    |
++------------------------------------------------------------------+
+| The selected season's teams (st.dataframe, four small tables)     |
+| Top five by accuracy | Top five by attempts per game              |
+| Bottom five by acc.  | Bottom five by attempts per game           |
+|   columns: Team | Measure | Won | Played                          |
++------------------------------------------------------------------+
+| Q6  Win share of the team that made more 3s (trend_line,          |
+|     caption notes 50% = a coin flip, 2012-13 missing)             |
++------------------------------------------------------------------+
+Sidebar: page menu; Season (select box, 37 seasons, default 2022-23,
+2012-13 not offered). The filter moves the tiles and the four tables;
+the season-by-season charts never move.
+```
+
+#### 3. Whether games are more lopsided (Brief question C)
+
+```
++------------------------------------------------------------------+
+| TAKEAWAY: Games won by 20+ points rose from 12.8% to 15.6%, and   |
+| reach 25.1% when one team out-makes the other by 6+ threes.       |
++------------------------------------------------------------------+
+| [11.2 pt avg margin] [15.6% lopsided] [25.1% when out-made by 6+] |
+|  vs 10.8 pt            vs 12.8%         vs 11.8% at 0 to 2        |
++------------------------------------------------------------------+
+| Q7  Average winning margin        |  Share won by 20+ points      |
+|     (trend_line, missing 2012-13) |  (trend_line, missing 2012-13)|
++------------------------------------------------------------------+
+| Q8  Lopsided share by three-point gap (ranked_bar, percent)       |
+|     6+ made: 25.1%, avg margin 13.8 / 3 to 5: 14.2%, 10.9 /       |
+|     0 to 2: 11.8%, 10.4                                           |
++------------------------------------------------------------------+
+| Q13 Share of wins by 20+: top five vs rest                        |
+|     By accuracy (compare_lines) | By attempts (compare_lines)     |
++------------------------------------------------------------------+
+Sidebar: page menu. No filters (all 37 seasons shown).
+```
+
+#### 4. Whether the playoffs differ (Brief question D)
+
+```
++------------------------------------------------------------------+
+| TAKEAWAY: Over 2013-14 to 2022-23 the team with more threes won   |
+| 67.4% of playoff games and 65.7% of regular-season games.         |
++------------------------------------------------------------------+
+| [39.3% playoff 3-pt share] [67.4% playoff win share] [20.0% lopsided]|
+|  vs 38.7% regular season    vs 65.7% regular season  vs 16.0%     |
+|  (tiles 2 and 3 follow the season range)                          |
++------------------------------------------------------------------+
+| Q9  Share of shots: playoffs vs regular season (compare_lines)    |
+|     |  Accuracy: playoffs vs regular season (compare_lines)       |
+|     (seasons with no playoffs are gaps; does not follow filter)   |
++------------------------------------------------------------------+
+| Q10 Win share of team with more 3s    | Q11 Share won by 20+      |
+|     (ranked_bar, percent: playoffs,   |     (ranked_bar, percent: |
+|      regular season)                  |      playoffs, reg season)|
++------------------------------------------------------------------+
+| If the range has no playoff games: a short note (nothing_to_show) |
+| replaces the playoff bar, no error, no zero.                      |
++------------------------------------------------------------------+
+Sidebar: page menu; Season range (two select boxes, first and last season,
+default 2013-14 to 2022-23). Filters move Q10, Q11 and tiles 2 and 3;
+Q9 never moves.
+```
 
 ---
 
