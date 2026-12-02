@@ -164,23 +164,46 @@ def _mark(fig: go.Figure, shade: tuple | None, missing: list | None) -> None:
             xanchor="left", yanchor="bottom", font={"size": 12, "color": TEXT},
         )
     for x in missing or []:
-        fig.add_vline(
-            x=x, line_dash="dot", line_color=NEUTRAL, line_width=1,
-            annotation_text="Missing from the data", annotation_position="bottom",
-            annotation_font={"size": 11, "color": TEXT},
+        fig.add_vline(x=x, line_dash="dot", line_color=NEUTRAL, line_width=1)
+        # The note sits below the axis labels, clear of them and of the lines.
+        fig.add_annotation(
+            x=x, y=0, xref="x", yref="paper", text="Missing from the data",
+            showarrow=False, xanchor="center", yanchor="top", yshift=-30,
+            font={"size": 11, "color": TEXT},
         )
+
+
+def _label_axis(fig: go.Figure, xs, tick_label, every: int = 10) -> None:
+    """A time axis that ends where the data ends and names each period.
+
+    tick_label: a function from an x value to the text shown for it, such as
+    1999 -> "1999-00". The axis runs from the first to the last x value and no
+    further, with a named tick every few periods, and hover shows the name.
+    """
+    if tick_label is None:
+        return
+    values = sorted(set(xs))
+    ticks = [x for x in values if (x - values[0]) % every == 0]
+    fig.update_xaxes(
+        range=[values[0] - 0.5, values[-1] + 0.5], autorange=False,
+        tickmode="array", tickvals=ticks, ticktext=[tick_label(x) for x in ticks],
+    )
+    for trace in fig.data:
+        trace.customdata = [tick_label(x) for x in trace.x]
+        trace.hovertemplate = trace.hovertemplate.replace("%{x}", "%{customdata}")
 
 
 def trend_line(
     df: pd.DataFrame, date: str, value: str, kind: str = "money",
     shade: tuple | None = None, missing: list | None = None,
-    reference: tuple | None = None,
+    reference: tuple | None = None, tick_label=None,
 ) -> go.Figure:
     """Change over time: one line in the accent color, the latest value labeled.
 
     shade and missing: see _mark. A missing period is a gap in the line.
     reference: (y, label), a thin gray line across the chart with a direct
     label, such as (0.5, "50%: a coin flip").
+    tick_label: see _label_axis; use it when x is a season's start year.
     """
     data = df.sort_values(date)
     d3 = _D3[_kind(kind, data[value].abs().max())]
@@ -207,14 +230,15 @@ def trend_line(
             annotation_font={"size": 12, "color": TEXT},
         )
     fig = _house(fig, height=320)
-    fig.update_layout(margin={"t": top})
+    fig.update_layout(margin={"t": top, "b": 52 if missing else 0})
+    _label_axis(fig, data[date], tick_label)
     return fig
 
 
 def compare_lines(
     df: pd.DataFrame, date: str, value: str, group: str, kind: str = "percent",
     highlight: str | None = None, shade: tuple | None = None,
-    missing: list | None = None,
+    missing: list | None = None, tick_label=None,
 ) -> go.Figure:
     """Two or three groups over time: the highlighted group in the accent
     color, the others in neutral gray, every line labeled at its right end
@@ -222,6 +246,7 @@ def compare_lines(
 
     group: the column that names each line. highlight: the group the headline
     is about (the first group, unless named). shade and missing: see _mark.
+    tick_label: see _label_axis; use it when x is a season's start year.
     """
     data = df.sort_values(date)
     focus = highlight if highlight is not None else data.iloc[0][group]
@@ -247,7 +272,9 @@ def compare_lines(
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     _mark(fig, shade, missing)
     fig = _house(fig, height=340)
-    fig.update_layout(margin={"l": 0, "r": 190, "t": 34 if shade else 10, "b": 0})
+    fig.update_layout(margin={"l": 0, "r": 190, "t": 34 if shade else 10,
+                              "b": 52 if missing else 0})
+    _label_axis(fig, data[date], tick_label)
     return fig
 
 

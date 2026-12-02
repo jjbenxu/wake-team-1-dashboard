@@ -17,7 +17,7 @@ Source brief: `briefs/stakeholder-email.md`
 
 ## Framed questions
 
-"The modern era" is the 1985–86 season through the 2022–23 season, 38 seasons, counting regular-season and playoff games only. 1985–86 is the first season in which every game records three-point attempts. Two gaps in the data sit inside it: the 2012–13 regular season is missing (only its 85 playoff games are present), and five seasons have no playoff games (1993–94, 1995–96, 1999–00, 2001–02, 2005–06). Season-by-season figures leave 2012–13 out and mark it as missing, so they show 37 seasons; figures pooled over several seasons use every game in scope.
+"The modern era" is the 1985–86 season through the 2022–23 season, 38 seasons, counting regular-season and playoff games only. 1985–86 is the first season in which every game records three-point attempts. Two gaps in the data sit inside it: the 2012–13 regular season is missing (only its 85 playoff games are present), and the playoff games of five seasons are missing (1993–94, 1995–96, 1999–00, 2001–02, 2005–06). Season-by-season figures leave 2012–13 out and mark it as missing, so they show 37 seasons; figures pooled over several seasons use every game in scope.
 
 **Brief question A: how has shot selection shifted over the modern era?**
 
@@ -46,9 +46,10 @@ A lopsided game is one won by 20 points or more.
 
 "The selected seasons" is a range of seasons the reader picks with a filter. It defaults to the last ten seasons in the data, 2013–14 to 2022–23. A range is used because one postseason has only about 80 games.
 
-9. In each season, how did the three-point share of shots and three-point accuracy in the playoffs compare with the regular season? (Seasons with no playoff games in the data are skipped.)
+9. In each season, how did the three-point share of shots and three-point accuracy in the playoffs compare with the regular season? (Seasons whose playoff games are missing from the data are skipped.)
 10. Over the selected seasons, in what share of games did the team that made more three-pointers win, in the playoffs compared with the regular season?
 11. Over the selected seasons, what share of games were won by 20 points or more, in the playoffs compared with the regular season?
+15. Over the selected seasons, what share of all shots were three-pointers, in the playoffs compared with the regular season?
 
 **The bottom line**
 
@@ -56,7 +57,7 @@ Aubrey has limited time, so the dashboard also answers all four brief questions 
 
 14. What is the one-line answer to each of the four brief questions, with its headline figures?
 
-Questions are numbered in the order they were agreed: 12, 13 and 14 were added after the team's review of the spec, and questions 1 to 11 keep their numbers.
+Questions are numbered in the order they were agreed: 12, 13 and 14 were added after the team's review of the spec, 15 was added later at the Design Lead's request, and questions 1 to 11 keep their numbers.
 
 ## Metric definitions
 
@@ -70,6 +71,7 @@ Rules that apply to every metric:
 | Metric | Formula | Granularity | Filters | Source |
 |---|---|---|---|---|
 | Three-point share of shots | Three-point attempts ÷ all field-goal attempts, both teams added | One row per season (questions 1, 3); one row per season and season type (question 9) | Games in scope | `game`: `fg3a_home`, `fg3a_away`, `fga_home`, `fga_away`, `season_id`, `season_type` |
+| Pooled three-point share of shots | Three-point attempts ÷ all field-goal attempts, both teams added, with the attempts of every game in the selected seasons added first and then divided (not an average of the season shares) | One row per season type over the selected seasons (question 15) | Games in scope, in the selected seasons | `game`: `fg3a_home`, `fg3a_away`, `fga_home`, `fga_away`, `season_id`, `season_type` |
 | Three-point attempts per team per game | Three-point attempts, both teams added ÷ (2 × number of games) | One row per season | Games in scope | `game`: `fg3a_home`, `fg3a_away`, `game_id`, `season_id` |
 | Three-point accuracy | Three-pointers made ÷ three-point attempts, both teams added | One row per season (question 2); one row per season and season type (question 9) | Games in scope | `game`: `fg3m_home`, `fg3m_away`, `fg3a_home`, `fg3a_away`, `season_id`, `season_type` |
 | Share of points from three-pointers | 3 × three-pointers made ÷ points scored, both teams added | One row per season | Games in scope | `game`: `fg3m_home`, `fg3m_away`, `pts_home`, `pts_away`, `season_id` |
@@ -116,12 +118,12 @@ Five screen sections: the bottom line first, then one per brief question, in the
 | 1. How far the shift has gone | Brief question A | 1, 2, 3 | None: shows every season of the modern era |
 | 2. Whether three-point shooting wins | Brief question B | 4, 5, 6, 12 | Season: one season, defaults to 2022–23 |
 | 3. Whether games are more lopsided | Brief question C | 7, 8, 13 | None: shows every season of the modern era |
-| 4. Whether the playoffs differ | Brief question D | 9, 10, 11 | Season range: first and last season, defaults to 2013–14 to 2022–23 |
+| 4. Whether the playoffs differ | Brief question D | 9, 10, 11, 15 | Season range: first and last season, defaults to 2013–14 to 2022–23 |
 
 Interactions:
 
 - **Season (section 2).** The reader picks one season of the modern era. The section lists that season's top five teams by three-point accuracy and its top five by three-point attempts per game, and its bottom five on each measure, each with its measure, games won and games played. The season-by-season answers to questions 4, 5 and 6 do not change with the filter. The 2012–13 season cannot be picked: its regular season is missing from the data.
-- **Season range (section 4).** The reader picks a first and a last season. The answers to questions 10 and 11 pool every game in that range. The season-by-season answer to question 9 does not change with the filter.
+- **Season range (section 4).** The reader picks a first and a last season. The answers to questions 10, 11 and 15 pool every game in that range. The season-by-season answer to question 9 does not change with the filter.
 - **The bottom line.** One line per brief question: its headline figures and a one-sentence takeaway in plain words. The takeaways say what goes together with what; none says that three-pointers cause a result or prove one.
 - Both filters offer a fixed list of seasons. No screen has a box for typing SQL or free text.
 
@@ -146,16 +148,17 @@ Values were read from the database on 2026-11-30. Percentages are to one decimal
 - **AC-15** (question 10): Given the season range at its default, 2013–14 to 2022–23, when section 4 loads, then the team that made more three-pointers won 67.4% of playoff games and 65.7% of regular-season games.
 - **AC-16** (question 11): Given the season range at its default, when section 4 loads, then 20.0% of 838 playoff games and 16.0% of 11,979 regular-season games were won by 20 points or more.
 - **AC-17** (questions 10, 11): Given section 4, when the reader sets the range to 1985–86 to 1994–95, then the team that made more three-pointers won 50.2% of playoff games and 51.6% of regular-season games, 12.8% of 643 playoff games and 15.2% of 10,496 regular-season games were won by 20 points or more, and the figures of AC-14 do not change.
-- **AC-18** (questions 10, 11): Given section 4, when the reader sets the range to 1993–94 only, a season with no playoff games in the data, then the playoff figures are replaced by a short note that there is nothing to show, with no error and no zero.
+- **AC-18** (questions 10, 11, 15): Given section 4, when the reader sets the range to 1993–94 only, a season whose playoff games are missing from the data, then the playoff figures are replaced by a short note that there is nothing to show, with no error and no zero.
 - **AC-19** (questions 1, 2, 6, 7, 9): Given the missing 2012–13 regular season, when any section shows a figure season by season, then 2012–13 has no value and is marked as missing from the data.
 - **AC-20** (all questions): Given the stakeholder's requirement, when any figure is calculated, then it counts regular-season and playoff games only: the 1,536 preseason and 37 All-Star games of these seasons are counted nowhere.
 - **AC-21** (all questions): Given any section, when the reader looks for a way to change what is shown, then the only inputs are the two filters, each offering a fixed list of seasons; no screen has a box for typing text or SQL.
 - **AC-22** (question 12): Given regular-season games, when section 2 loads, then it shows by season the win share of the bottom five teams by three-point accuracy, with 38.0% in 2022–23 and 45.9% in 2015–16, and of the bottom five by three-point attempts per game, with 48.8% in 2022–23 and 48.3% in 2015–16.
 - **AC-23** (question 13): Given regular-season games, when section 3 loads, then it shows by season the share of wins that were by 20 points or more: for the top five by accuracy against the rest of the league, 16.7% (40 of 240 wins) against 15.4% in 2022–23, and 17.0% against 13.4% in 2015–16; for the top five by attempts per game against the rest, 17.1% against 15.3% in 2022–23, and 18.0% against 13.2% in 2015–16.
-- **AC-24** (question 14): Given the games in scope, when the dashboard opens, then the bottom line is the first section and shows one line per brief question with these figures: A, the three-point share of shots, 3.8% in 1985–86 and 38.8% in 2022–23; B, the 2022–23 win share of the top five teams by accuracy, 58.5%, beside the bottom five, 38.0%; C, the share of games won by 20 points or more, 12.8% in 1985–86 and 15.6% in 2022–23; D, over 2013–14 to 2022–23, the team that made more three-pointers won 67.4% of playoff games and 65.7% of regular-season games.
+- **AC-24** (question 14): Given the games in scope, when the dashboard opens, then the bottom line is the first section and shows one line per brief question with these figures: A, the three-point share of shots, 3.8% in 1985–86 and 38.8% in 2022–23; B, the 2022–23 win share of the top five teams by accuracy, 58.5%, beside the bottom five, 38.0%; C, the share of games won by 20 points or more, 12.8% in 1985–86 and 15.6% in 2022–23; D, over 2013–14 to 2022–23, the team that made more three-pointers won 67.4% of playoff games and 65.7% of regular-season games, and three-pointers were 36.1% of playoff shots against 33.9% of regular-season shots.
 - **AC-25** (question 14): Given the bottom line, when the reader changes the season filter or the season range, then no figure in the bottom line changes.
 - **AC-26** (question 14): Given the bottom line, when the reader reads its four takeaways, then each is one sentence, and none contains the words "cause", "causes", "because of", "prove" or "proves".
 - **AC-27** (question 12): Given the season filter, when section 2 loads, then for the selected season it also lists the bottom five teams by accuracy and the bottom five by attempts per game, each with its measure, games won and games played, using the team name from that season. The Data Lead reads the 2022–23 values from the database and adds them before this criterion is tested.
+- **AC-28** (question 15): Given the season range at its default, 2013–14 to 2022–23, when section 4 loads, then it shows the three-point share of shots pooled over every game in the range, playoffs beside regular season: three-pointers were 36.1% of playoff shots (838 games) and 33.9% of regular-season shots (11,979 games); and when the reader sets the range to 1993–94 only, the playoff figure is replaced by a short note that there is nothing to show, with no error and no zero.
 
 ## Out of scope
 

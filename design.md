@@ -260,6 +260,9 @@ the chart with the team before building it, and add a row here.
   as `spec.md` defines them.
 - Labels in plain words, never column names: "Revenue", not
   `total_revenue`. Sentence case.
+- The comparison group for the top five is labeled "All other teams" on
+  charts and tiles, and each caption that uses it says what it is: every
+  team outside the top five, the bottom five included.
 
 ### Numbers
 
@@ -268,6 +271,10 @@ the chart with the team before building it, and add a row here.
 - A tile's change against its comparison, when both are percentages, is
   written in points: "+35.0 pts", not "+35.0%".
 - Bars start at zero.
+- A time axis names seasons the way the text does ("1999-00", not "2000"),
+  with a label every ten seasons, and ends at the last season with data
+  (`tick_label` on `trend_line` and `compare_lines`). The "Missing from the
+  data" note sits below the season labels with clear space between them.
 
 ### Color
 
