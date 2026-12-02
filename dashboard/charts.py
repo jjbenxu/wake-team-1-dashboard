@@ -101,8 +101,35 @@ def ranked_bar(
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
-def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> go.Figure:
-    """Change over time: one line in the accent color, the latest value labeled."""
+def _mark(fig: go.Figure, shade: tuple | None, missing: list | None) -> None:
+    """Optional marks on a time axis: a light labeled band, and missing periods.
+
+    shade: (start, end, label), a band across that stretch of the x axis.
+    missing: x values with no data; each is flagged "Missing from the data".
+    """
+    if shade:
+        start, end, label = shade
+        fig.add_vrect(
+            x0=start, x1=end, fillcolor=NEUTRAL, opacity=0.2, line_width=0,
+            layer="below", annotation_text=label, annotation_position="top left",
+            annotation_font={"size": 12, "color": TEXT},
+        )
+    for x in missing or []:
+        fig.add_vline(
+            x=x, line_dash="dot", line_color=NEUTRAL, line_width=1,
+            annotation_text="Missing from the data", annotation_position="bottom",
+            annotation_font={"size": 11, "color": TEXT},
+        )
+
+
+def trend_line(
+    df: pd.DataFrame, date: str, value: str, kind: str = "money",
+    shade: tuple | None = None, missing: list | None = None,
+) -> go.Figure:
+    """Change over time: one line in the accent color, the latest value labeled.
+
+    shade and missing: see _mark. A missing period is a gap in the line.
+    """
     data = df.sort_values(date)
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.line(data, x=date, y=value)
@@ -115,9 +142,51 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
         x=last[date], y=last[value], text=fmt(last[value], kind),
         showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
     )
+    fig.update_traces(connectgaps=False)
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    _mark(fig, shade, missing)
     return _house(fig, height=320)
+
+
+def compare_lines(
+    df: pd.DataFrame, date: str, value: str, group: str, kind: str = "percent",
+    highlight: str | None = None, shade: tuple | None = None,
+    missing: list | None = None,
+) -> go.Figure:
+    """Two or three groups over time: the highlighted group in the accent
+    color, the others in neutral gray, every line labeled at its right end
+    with its name and latest value (so color never carries meaning alone).
+
+    group: the column that names each line. highlight: the group the headline
+    is about (the first group, unless named). shade and missing: see _mark.
+    """
+    data = df.sort_values(date)
+    focus = highlight if highlight is not None else data.iloc[0][group]
+    d3 = _D3[_kind(kind, data[value].abs().max())]
+    fig = go.Figure()
+    grays = ["#7B838C", NEUTRAL]
+    for name, part in data.groupby(group, sort=False):
+        is_focus = name == focus
+        color = ACCENT if is_focus else grays[len(fig.data) % 2]
+        fig.add_trace(go.Scatter(
+            x=part[date], y=part[value], mode="lines", name=name,
+            line={"color": color, "width": 3 if is_focus else 2},
+            connectgaps=False,
+            hovertemplate=f"{name} %{{x}}: %{{y:{d3}}}<extra></extra>",
+        ))
+        last = part.dropna(subset=[value]).iloc[-1]
+        fig.add_annotation(
+            x=last[date], y=last[value], text=f"{name} {fmt(last[value], kind)}",
+            showarrow=False, xanchor="left", xshift=8,
+            font={"color": ACCENT if is_focus else TEXT, "size": 13},
+        )
+    fig.update_xaxes(title=None, showgrid=False)
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    _mark(fig, shade, missing)
+    fig = _house(fig, height=340)
+    fig.update_layout(margin={"l": 0, "r": 190, "t": 10, "b": 0})
+    return fig
 
 
 def show(fig: go.Figure) -> None:
