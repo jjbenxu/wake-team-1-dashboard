@@ -373,3 +373,94 @@ def share_of_shots_by_type(
         engine, first_season, last_season,
         value="1.0 * SUM(fg3a_home + fg3a_away) / SUM(fga_home + fga_away)",
     )
+
+
+# --- Issue #15: win shares and lopsided wins by group --------------------------
+#
+# Every season is ranked in one query, with the same measures and tie rules as
+# `top_five_teams`. "all other teams" (team_group 'rest') is every team outside
+# the top five, so it includes the bottom five. The group names are 'top',
+# 'rest' and 'bottom'; the measures are 'accuracy' and 'attempts'.
+
+
+def _grouped_teams_sql(groups: str, part: str, whole: str) -> str:
+    """The query for one figure by season, measure and group.
+
+    The figure is the group's total `part` over its total `whole`; `groups` is
+    the list of group names wanted. Only fixed strings from this file are
+    passed in.
+    """
+    ranks = ",\n".join(
+        f"         ROW_NUMBER() OVER (PARTITION BY season ORDER BY {', '.join(order)}) AS {measure}_rank"
+        for measure, order in _BEST_FIRST.items()
+    )
+    return "WITH " + _IN_SCOPE_CTE + f""", games AS (
+  SELECT *, ABS(pts_home - pts_away) >= 20 AS lopsided
+  FROM in_scope
+  WHERE season_type = 'Regular Season'
+), team_games AS (
+  SELECT season, team_id_home AS team_id, fg3m_home AS fg3m, fg3a_home AS fg3a,
+         wl_home AS wl, lopsided
+  FROM games
+  UNION ALL
+  SELECT season, team_id_away, fg3m_away, fg3a_away, wl_away, lopsided
+  FROM games
+), team_season AS (
+  SELECT season, team_id, SUM(fg3a) AS fg3a, COUNT(*) AS played,
+         COUNT(*) FILTER (WHERE wl = 'W') AS won,
+         COUNT(*) FILTER (WHERE wl = 'W' AND lopsided) AS lopsided_wins,
+         1.0 * SUM(fg3m) / SUM(fg3a) AS accuracy,
+         1.0 * SUM(fg3a) / COUNT(*) AS attempts
+  FROM team_games
+  GROUP BY season, team_id
+), ranked AS (
+  SELECT *,
+{ranks},
+         COUNT(*) OVER (PARTITION BY season) AS teams
+  FROM team_season
+), grouped AS (
+  SELECT r.season, m.measure, g.team_group, r.won, r.played, r.lopsided_wins
+  FROM ranked r
+  CROSS JOIN LATERAL (VALUES ('accuracy', r.accuracy_rank),
+                             ('attempts', r.attempts_rank)) AS m(measure, place)
+  CROSS JOIN LATERAL (VALUES ('top', m.place <= 5),
+                             ('rest', m.place > 5),
+                             ('bottom', m.place > r.teams - 5)) AS g(team_group, member)
+  WHERE g.member AND g.team_group IN ({groups})
+)
+SELECT season, measure, team_group,
+       1.0 * SUM({part}) / SUM({whole}) AS value,
+       SUM({part})::int AS {part},
+       SUM({whole})::int AS {whole}
+FROM grouped
+GROUP BY season, measure, team_group
+ORDER BY measure, team_group, season
+"""
+
+
+def win_share_by_group(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Win share of the top five, all other teams and the bottom five, by season
+    (questions 4, 5 and 12; AC-6, AC-7, AC-22).
+
+    Regular season only: the group's games won / games played, pooled over its
+    teams. 2012-13 has no regular season, so there are 37 seasons.
+
+    One row per season, measure and group (37 x 2 x 3), oldest season first
+    within each, with columns: season (the year it started), measure,
+    team_group, value (a share from 0 to 1, unrounded), won, played.
+    """
+    return read_sql(engine, _grouped_teams_sql("'top', 'rest', 'bottom'", "won", "played"))
+
+
+def lopsided_wins_by_group(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Share of wins that were by 20 points or more, top five against all other
+    teams, by season (question 13; AC-23).
+
+    Regular season only: the group's wins by 20 or more / all of its wins.
+
+    One row per season, measure and group ('top' and 'rest'), oldest season
+    first within each, with columns: season, measure, team_group, value (a
+    share from 0 to 1, unrounded), lopsided_wins, wins.
+    """
+    sql = _grouped_teams_sql("'top', 'rest'", "lopsided_wins", "won")
+    return read_sql(engine, sql).rename(columns={"won": "wins"})
