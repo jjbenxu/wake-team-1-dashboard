@@ -1,0 +1,205 @@
+"""Issue #19: section 2, "Whether three-point shooting wins", charts and tiles
+(AC-6, AC-7, AC-11, AC-22, plus AC-19 for the missing 2012-13 season).
+
+Each test opens the real page (views/wins.py) with the season fixed at
+2022-23 and reads what it shows: the headline, the four number tiles and the
+three charts, in the order design.md draws them:
+
+    chart 1  win share by accuracy:  top five / rest of the league / bottom five
+    chart 2  win share by attempts:  top five / rest of the league / bottom five
+    chart 3  win share of the team that made more three-pointers
+
+Every line on screen is checked against an independent SQL answer, season by
+season, and the seasons the spec names are checked against the spec's values.
+A season is named by the year it started (2022 is 2022-23).
+"""
+
+import base64
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from dashboard.metrics import read_sql
+from test_metrics_groups import INDEPENDENT_TEAM_SEASONS, independent_groups
+
+ROOT = Path(__file__).resolve().parent.parent
+MISSING_SEASON = 2012  # 2012-13: no regular season in the data
+
+# The more-threes figure, built straight from the game table in one pass.
+INDEPENDENT_MORE_THREES = """
+SELECT RIGHT(season_id, 4)::int AS season,
+       AVG(CASE WHEN (fg3m_home > fg3m_away AND wl_home = 'W')
+                  OR (fg3m_away > fg3m_home AND wl_away = 'W') THEN 1.0 ELSE 0.0 END) AS value,
+       COUNT(*) AS games
+FROM game
+WHERE season_type IN ('Regular Season', 'Playoffs')
+  AND RIGHT(season_id, 4)::int BETWEEN 1985 AND 2022
+  AND fg3m_home <> fg3m_away
+  AND RIGHT(season_id, 4) IN (SELECT RIGHT(season_id, 4) FROM game
+                              WHERE season_type = 'Regular Season')
+GROUP BY RIGHT(season_id, 4)::int
+ORDER BY 1
+"""
+
+
+# ---- reading the page ------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def page(engine):
+    """The section 2 page, run once, from the project folder."""
+    import os
+
+    here = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        app = AppTest.from_file(str(ROOT / "views" / "wins.py"), default_timeout=60).run()
+    finally:
+        os.chdir(here)
+    assert not app.exception, app.exception
+    return app
+
+
+@pytest.fixture(scope="module")
+def team_seasons(engine):
+    return read_sql(engine, INDEPENDENT_TEAM_SEASONS)
+
+
+def _numbers(raw):
+    """Plotly sends long number lists packed as {'dtype', 'bdata'}; unpack them."""
+    if isinstance(raw, dict) and "bdata" in raw:
+        return np.frombuffer(base64.b64decode(raw["bdata"]), dtype=np.dtype(raw["dtype"])).tolist()
+    return list(raw)
+
+
+def read_chart(element):
+    """One chart as {line name: {season: value or None}} (None where the line has a gap)."""
+    spec = json.loads(element.proto.spec)
+    lines = {}
+    for trace in spec["data"]:
+        xs, ys = _numbers(trace["x"]), _numbers(trace["y"])
+        lines[trace["name"]] = {
+            int(x): (None if y is None or math.isnan(y) else float(y)) for x, y in zip(xs, ys)
+        }
+    notes = [a["text"] for a in spec["layout"].get("annotations", [])]
+    return lines, notes
+
+
+def charts_on(page):
+    found = page.get("plotly_chart")
+    assert len(found) == 3, f"section 2 shows {len(found)} charts, design.md draws 3 (Issue #19)"
+    return [read_chart(c) for c in found]
+
+
+def tiles_on(page):
+    assert len(page.metric) == 4, f"section 2 shows {len(page.metric)} tiles, design.md draws 4 (Issue #19)"
+    return page.metric
+
+
+def pick(lines, first_word):
+    """The line whose name starts with 'top', 'rest' or 'bottom'."""
+    matches = [v for name, v in lines.items() if name.lower().startswith(first_word)]
+    assert len(matches) == 1, f"expected one '{first_word}...' line, found {list(lines)}"
+    return matches[0]
+
+
+def points(value):
+    """A share written as the screen writes it: 0.585 -> 58.5."""
+    return round(value * 100, 1)
+
+
+def check_line_reconciles(line, team_seasons, measure, group):
+    """Every season of a drawn line equals won / played from the independent query."""
+    expected = independent_groups(team_seasons, measure, group, "won", "played")
+    drawn = {s: v for s, v in line.items() if v is not None}
+    assert sorted(drawn) == sorted(expected)
+    for season, (won, played) in expected.items():
+        assert drawn[season] == pytest.approx(won / played, rel=1e-9), (measure, group, season)
+
+
+# ---- the acceptance tests the Issue names ----------------------------------
+
+def test_ac6_section2_accuracy_lines(page, team_seasons):
+    chart, _ = charts_on(page)[0]
+    top, rest = pick(chart, "top"), pick(chart, "rest")
+    # AC-6: 58.5% and 48.3% in 2022-23, 68.8% and 46.2% in 2015-16
+    assert (points(top[2022]), points(rest[2022])) == (58.5, 48.3)
+    assert (points(top[2015]), points(rest[2015])) == (68.8, 46.2)
+    check_line_reconciles(top, team_seasons, "accuracy", "top")
+    check_line_reconciles(rest, team_seasons, "accuracy", "rest")
+    # The headline and the first tile say the same thing for 2022-23.
+    takeaway = page.subheader[0].value
+    assert "58.5%" in takeaway and "48.3%" in takeaway
+    tile = tiles_on(page)[0]
+    assert tile.value == "58.5%" and "48.3%" in tile.delta
+
+
+def test_ac7_section2_attempts_lines(page, team_seasons):
+    chart, _ = charts_on(page)[1]
+    top, rest = pick(chart, "top"), pick(chart, "rest")
+    # AC-7: 57.1% and 48.6% in 2022-23, 63.7% and 47.3% in 2015-16
+    assert (points(top[2022]), points(rest[2022])) == (57.1, 48.6)
+    assert (points(top[2015]), points(rest[2015])) == (63.7, 47.3)
+    check_line_reconciles(top, team_seasons, "attempts", "top")
+    check_line_reconciles(rest, team_seasons, "attempts", "rest")
+    tile = tiles_on(page)[1]
+    assert tile.value == "57.1%" and "48.6%" in tile.delta
+
+
+def test_ac11_section2_more_threes_line(page, engine):
+    (line,) = charts_on(page)[2][0].values()
+    # AC-11: 42.8% in 1985-86 (685 games) and 66.9% in 2022-23 (1,223 games)
+    assert (points(line[1985]), points(line[2022])) == (42.8, 66.9)
+    independent = read_sql(engine, INDEPENDENT_MORE_THREES).set_index("season")
+    games = independent["games"]
+    assert (int(games[1985]), int(games[2022])) == (685, 1223)
+    drawn = {s: v for s, v in line.items() if v is not None}
+    assert sorted(drawn) == list(independent.index)
+    for season, row in independent.iterrows():
+        assert drawn[season] == pytest.approx(float(row["value"]), rel=1e-9), season
+    tile = tiles_on(page)[3]
+    assert tile.value == "66.9%" and "42.8%" in tile.delta
+
+
+def test_ac22_section2_bottom_five_lines(page, team_seasons):
+    accuracy, _ = charts_on(page)[0]
+    attempts, _ = charts_on(page)[1]
+    bottom_accuracy, bottom_attempts = pick(accuracy, "bottom"), pick(attempts, "bottom")
+    # AC-22: by accuracy 38.0% (2022-23) and 45.9% (2015-16); by attempts 48.8% and 48.3%
+    assert (points(bottom_accuracy[2022]), points(bottom_accuracy[2015])) == (38.0, 45.9)
+    assert (points(bottom_attempts[2022]), points(bottom_attempts[2015])) == (48.8, 48.3)
+    check_line_reconciles(bottom_accuracy, team_seasons, "accuracy", "bottom")
+    check_line_reconciles(bottom_attempts, team_seasons, "attempts", "bottom")
+    assert tiles_on(page)[2].value == "38.0%"
+
+
+# ---- the two extra checks asked for at the start of the Issue --------------
+
+def test_ac19_section2_charts_mark_2012_13_missing(page):
+    """2012-13 has no value on any of the three charts: a gap, no zero, and a note."""
+    for chart, notes in charts_on(page):
+        assert chart, "chart has no lines"
+        for name, line in chart.items():
+            assert MISSING_SEASON in line, f"{name}: 2012-13 has no slot, so no gap is drawn"
+            assert line[MISSING_SEASON] is None, f"{name}: 2012-13 must be empty, not a number"
+            assert len(line) == 38  # 37 seasons plus the empty 2012-13 slot
+        assert "Missing from the data" in " ".join(notes)
+
+
+def test_ac6_rest_of_league_includes_the_bottom_five(page, team_seasons):
+    """"The rest of the league" is every team outside the top five, bottom five included."""
+    for chart_number, measure in ((0, "accuracy"), (1, "attempts")):
+        rest = pick(charts_on(page)[chart_number][0], "rest")
+        rank = team_seasons[f"{measure}_rank"]
+        for season in (2022, 2015):
+            teams = team_seasons[team_seasons["season"] == season]
+            outside_top = teams[rank[teams.index] > 5]
+            assert rest[season] == pytest.approx(
+                outside_top["won"].sum() / outside_top["played"].sum(), rel=1e-9
+            )
+            # Leaving the bottom five out would give a different number.
+            middle = teams[(rank[teams.index] > 5) & (rank[teams.index] <= teams["teams"] - 5)]
+            assert rest[season] != pytest.approx(middle["won"].sum() / middle["played"].sum(), rel=1e-9)
