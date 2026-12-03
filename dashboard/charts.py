@@ -183,6 +183,38 @@ def _mark(fig: go.Figure, shade: tuple | None, missing: list | None,
         )
 
 
+# Closest two end labels may sit, as a share of the height the lines cover.
+MIN_LABEL_GAP = 0.07
+
+
+def spread_labels(ys: list[float], span: float, gap: float = MIN_LABEL_GAP) -> list[float]:
+    """Heights for end labels, nudged apart so no two overlap.
+
+    ys: where each line ends. span: the height the lines cover on the chart.
+    The labels keep their top-to-bottom order; where two sit closer than
+    `gap` of the span, the pair is moved apart evenly about its middle.
+    """
+    if len(ys) < 2 or span <= 0:
+        return list(ys)
+    need = gap * span
+    order = sorted(range(len(ys)), key=lambda i: ys[i])
+    placed = [ys[i] for i in order]
+    for _ in range(len(placed) * 4):
+        moved = False
+        for k in range(len(placed) - 1):
+            short = need - (placed[k + 1] - placed[k])
+            if short > 1e-12:
+                placed[k] -= short / 2
+                placed[k + 1] += short / 2
+                moved = True
+        if not moved:
+            break
+    out = list(ys)
+    for pos, i in enumerate(order):
+        out[i] = placed[pos]
+    return out
+
+
 def _label_axis(fig: go.Figure, xs, tick_label, every: int = 10) -> None:
     """A time axis that ends where the data ends and names each period.
 
@@ -264,6 +296,7 @@ def compare_lines(
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = go.Figure()
     grays = ["#7B838C", NEUTRAL]
+    ends = []  # (name, is the highlighted line, last x, last value)
     for name, part in data.groupby(group, sort=False):
         is_focus = name == focus
         color = ACCENT if is_focus else grays[len(fig.data) % 2]
@@ -274,8 +307,13 @@ def compare_lines(
             hovertemplate=f"{name} %{{x}}: %{{y:{d3}}}<extra></extra>",
         ))
         last = part.dropna(subset=[value]).iloc[-1]
+        ends.append((name, is_focus, last[date], last[value]))
+    # Each line is named at its right end; close ends are nudged apart.
+    span = float(data[value].max() - data[value].min())
+    heights = spread_labels([e[3] for e in ends], span)
+    for (name, is_focus, x, y), height in zip(ends, heights):
         fig.add_annotation(
-            x=last[date], y=last[value], text=f"{name} {fmt(last[value], kind)}",
+            x=x, y=height, text=f"{name} {fmt(y, kind)}",
             showarrow=False, xanchor="left", xshift=8,
             font={"color": ACCENT if is_focus else TEXT, "size": 13},
         )

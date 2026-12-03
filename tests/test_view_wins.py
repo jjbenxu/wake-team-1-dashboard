@@ -323,3 +323,19 @@ def test_ac27_bottom_five_tables_reconcile_to_the_games(page, engine):
         expected = [(name, written(measure, value), won, played)
                     for _, name, value, won, played in ranking[::-1][:5]]
         assert rows_of(tables[TABLE_ORDER.index(key)]) == expected, key
+
+
+def test_all_three_charts_carry_the_shorter_line_band(page):
+    """design.md: the band label is on every trend chart, above the plot area."""
+    for _, notes in charts_on(page):
+        assert "League moved the line in, 1994-95 to 1996-97" in notes, notes
+
+
+def test_chart_end_labels_on_the_page_do_not_overlap(page):
+    """Chart 1 ends at 48.8% and 48.6%: their labels must be apart."""
+    for chart in page.get("plotly_chart")[:2]:
+        spec = json.loads(chart.proto.spec)
+        ends = sorted(a["y"] for a in spec["layout"]["annotations"] if a.get("xanchor") == "left"
+                      and a.get("yref") != "paper")
+        span = max(max(_numbers(t["y"])) for t in spec["data"]) - min(min(_numbers(t["y"])) for t in spec["data"])
+        assert all(b - a >= 0.07 * span - 1e-9 for a, b in zip(ends, ends[1:])), ends

@@ -63,3 +63,31 @@ def test_kpi_row_shows_each_tile_with_its_comparison():
     app = AppTest.from_function(page).run()
     assert [m.value for m in app.metric] == ["$2,329", "59"]
     assert app.metric[0].delta == "+$13 vs last year"
+
+
+def test_end_labels_never_overlap():
+    """Lines that finish close together still get end labels that do not collide."""
+    seasons = [2020, 2021, 2022]
+    rows = []
+    for name, ends in (("Top five", 0.585), ("All other teams", 0.486), ("Bottom five", 0.488),
+                       ("Far below", 0.30)):
+        rows += [{"season": s, "value": ends, "line": name} for s in seasons]
+    fig = charts.compare_lines(pd.DataFrame(rows), "season", "value", "line", kind="percent")
+    heights = sorted(a.y for a in fig.layout.annotations)
+    span = 0.585 - 0.30
+    assert len(heights) == 4
+    gaps = [b - a for a, b in zip(heights, heights[1:])]
+    assert min(gaps) >= charts.MIN_LABEL_GAP * span - 1e-9, gaps
+
+
+def test_end_labels_keep_their_order_and_stay_put_when_apart():
+    assert charts.spread_labels([0.1, 0.9], 0.8) == [0.1, 0.9]
+    nudged = charts.spread_labels([0.488, 0.486], 0.3)  # bottom five above all other
+    assert nudged[0] > nudged[1]
+
+
+def test_shaded_band_is_labeled_above_the_plot():
+    band = (1993.5, 1996.5, "League moved the line in, 1994-95 to 1996-97")
+    df = pd.DataFrame({"season": [1993, 1994, 1996, 1997], "value": [1.0, 2.0, 3.0, 4.0]})
+    fig = charts.trend_line(df, "season", "value", kind="count", shade=band)
+    assert any(a.text == band[2] and a.yref == "paper" and a.y == 1 for a in fig.layout.annotations)

@@ -87,7 +87,10 @@ charts.kpi_row(
 )
 
 # Shared by all three charts: flag 2012-13 as missing and name seasons "2022-23".
-SEASON_AXIS = {"missing": [MISSING_SEASON], "tick_label": season_label}
+# The shorter line (1994-95 to 1996-97) is shaded on every trend chart; x is the
+# season's start year, so the band covers 1994 through 1996.
+LINE_MOVED_IN = (1993.5, 1996.5, "League moved the line in, 1994-95 to 1996-97")
+SEASON_AXIS = {"missing": [MISSING_SEASON], "tick_label": season_label, "shade": LINE_MOVED_IN}
 
 for measure, title in (("accuracy", "Win share by three-point accuracy"),
                        ("attempts", "Win share by three-point attempts per game")):
