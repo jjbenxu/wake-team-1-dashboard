@@ -223,18 +223,18 @@ Q3 carries a note: the playoffs for 1993-94 (before), 1995-96 (during) and 1999-
 ```
 +------------------------------------------------------------------+
 | TAKEAWAY: In 2022-23 the top five three-point teams won 58.5% of  |
-| games, the rest of the league 48.3%.                              |
+| games, all other teams 48.3%.                                     |
 +------------------------------------------------------------------+
 | [58.5% top 5 accuracy] [57.1% top 5 attempts] [38.0% bottom 5]    |
-|  vs 48.3% rest          vs 48.6% rest           accuracy          |
+|  vs 48.3% all other     vs 48.6% all other      vs 48.3% all other|
 | [66.9% team with more 3s]                                         |
 |  vs 42.8% in 1985-86                                              |
 +------------------------------------------------------------------+
-| Q4, Q12  Win share by accuracy: top five / rest / bottom five     |
+| Q4, Q12  Win share by accuracy: top five / all other / bottom five|
 |          (compare_lines, top five in accent, 2012-13 missing)     |
 +------------------------------------------------------------------+
-| Q5, Q12  Win share by attempts per game: top five / rest / bottom |
-|          (compare_lines, same)                                    |
+| Q5, Q12  Win share by attempts per game: top five / all other /  |
+|          bottom five (compare_lines, same)                       |
 +------------------------------------------------------------------+
 | The selected season's teams (st.dataframe, four small tables)     |
 | Top five by accuracy | Top five by attempts per game              |
