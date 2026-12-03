@@ -105,11 +105,11 @@ for measure, title in (("accuracy", "Win share by three-point accuracy"),
 
 # The season's teams: top five and bottom five, side by side by measure.
 st.markdown(f"#### The teams behind the lines, {season_text}")
+# (measure, how it reads in the table title, how its value is written)
+TEAM_TABLE_MEASURES = [("accuracy", "accuracy", "percent"),
+                       ("attempts", "attempts per game", "decimal")]
 for end in ("top", "bottom"):
-    for column, (measure, label, kind) in zip(
-        st.columns(2),
-        (("accuracy", "accuracy", "percent"), ("attempts", "attempts per game", "decimal")),
-    ):
+    for column, (measure, label, kind) in zip(st.columns(2), TEAM_TABLE_MEASURES):
         with column:
             st.markdown(f"**{end.capitalize()} five by {label}**")
             charts.team_table(load_teams(SEASON, measure, end), kind)
