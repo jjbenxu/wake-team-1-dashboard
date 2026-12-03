@@ -9,16 +9,11 @@ import pandas as pd
 import streamlit as st
 
 from dashboard import charts, db, metrics
+from dashboard.seasons import SEASON_AXIS, season_label, with_empty_2012
 
 SEASON = 2022          # 2022-23, the season the tiles and headline describe
 FIRST_SEASON = 1985    # 1985-86, the comparison for the more-threes tile
-MISSING_SEASON = 2012  # 2012-13: no regular season in the data
 GROUP_NAMES = {"top": "Top five", "rest": "All other teams", "bottom": "Bottom five"}
-
-
-def season_label(start: int) -> str:
-    """2022 -> '2022-23'."""
-    return f"{start}-{(start + 1) % 100:02d}"
 
 
 # Cached for ten minutes: every viewer shares one answer.
@@ -37,12 +32,6 @@ def load_teams(season: int, measure: str, end: str) -> pd.DataFrame:
     """Five teams from one end ("top" or "bottom") of the season's ranking."""
     ranked = metrics.top_five_teams if end == "top" else metrics.bottom_five_teams
     return ranked(db.get_engine(), season, measure)
-
-
-def with_empty_2012(df: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
-    """Add an empty 2012-13 point to every line, so the chart shows a gap, not a zero."""
-    gaps = df[keys].drop_duplicates().assign(season=MISSING_SEASON, value=float("nan"))
-    return pd.concat([df, gaps], ignore_index=True)
 
 
 def share(groups: pd.DataFrame, measure: str, group: str, season: int = SEASON) -> float:
@@ -85,12 +74,6 @@ charts.kpi_row(
     ],
     caption=f"Win share in {season_text}",
 )
-
-# Shared by all three charts: flag 2012-13 as missing and name seasons "2022-23".
-# The shorter line (1994-95 to 1996-97) is shaded on every trend chart; x is the
-# season's start year, so the band covers 1994 through 1996.
-LINE_MOVED_IN = (1993.5, 1996.5, "League moved the line in, 1994-95 to 1996-97")
-SEASON_AXIS = {"missing": [MISSING_SEASON], "tick_label": season_label, "shade": LINE_MOVED_IN}
 
 for measure, title in (("accuracy", "Win share by three-point accuracy"),
                        ("attempts", "Win share by three-point attempts per game")):

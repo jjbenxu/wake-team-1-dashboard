@@ -7,18 +7,13 @@ import pandas as pd
 import streamlit as st
 
 from dashboard import charts, db, metrics
+from dashboard.seasons import SEASON_AXIS, season_label, with_empty_2012
 
 NOW = 2022             # 2022-23, the season the tiles and headline describe
 FIRST_SEASON = 1985    # 1985-86, the comparison
-MISSING_SEASON = 2012  # 2012-13: no regular season in the data
 GROUP_NAMES = {"top": "Top five", "rest": "All other teams"}
 BAND_LABELS = {"0 to 2": "0 to 2 threes apart", "3 to 5": "3 to 5 threes apart",
                "6 or more": "6 or more threes apart"}
-
-
-def season_label(start: int) -> str:
-    """2022 -> '2022-23'."""
-    return f"{start}-{(start + 1) % 100:02d}"
 
 
 # Cached for ten minutes: every viewer shares one answer.
@@ -35,12 +30,6 @@ def load_bands() -> pd.DataFrame:
 @st.cache_data(ttl=600)
 def load_lopsided_wins() -> pd.DataFrame:
     return metrics.lopsided_wins_by_group(db.get_engine())
-
-
-def with_empty_2012(df: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
-    """Add an empty 2012-13 point to every line, so the chart shows a gap, not a zero."""
-    gaps = df[keys].drop_duplicates().assign(season=MISSING_SEASON, value=float("nan"))
-    return pd.concat([df, gaps], ignore_index=True)
 
 
 margins = load_margins().set_index("season")
@@ -75,11 +64,6 @@ charts.kpi_row(
     ],
     caption=f"{season_label(NOW)} (the gap tile pools all seasons)",
 )
-
-# Shared by every trend chart: flag 2012-13 as missing, name seasons "2022-23",
-# and shade the shorter-line years (x is the season's start year).
-LINE_MOVED_IN = (1993.5, 1996.5, "League moved the line in, 1994-95 to 1996-97")
-SEASON_AXIS = {"missing": [MISSING_SEASON], "tick_label": season_label, "shade": LINE_MOVED_IN}
 
 by_season = with_empty_2012(margins.reset_index(), [])
 
