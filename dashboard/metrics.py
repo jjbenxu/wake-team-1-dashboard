@@ -203,6 +203,89 @@ def _ranked_teams(engine: sqlalchemy.Engine, season: int, measure: str, best_fir
     return df
 
 
+# --- Issue #13: shorter-line comparison, margins and three-point gap bands -------
+
+
+def shorter_line_periods(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Three-point share of shots before, during and after the shorter line
+    (question 3; AC-5).
+
+    Games in scope in nine seasons: before (1991-92 to 1993-94), during
+    (1994-95 to 1996-97) and after (1997-98 to 1999-00). Three-point attempts
+    / all field-goal attempts, pooled over every game in the period.
+
+    One row per period, in time order, with columns: period ('before',
+    'during', 'after'), first_season, last_season (years the seasons started),
+    value (a share from 0 to 1, unrounded).
+    """
+    sql = "WITH " + _IN_SCOPE_CTE + """,
+periods (period, first_season, last_season) AS (
+  VALUES ('before', 1991, 1993), ('during', 1994, 1996), ('after', 1997, 1999)
+)
+SELECT p.period, p.first_season, p.last_season,
+       1.0 * SUM(g.fg3a_home + g.fg3a_away) / SUM(g.fga_home + g.fga_away) AS value
+FROM periods p
+JOIN in_scope g ON g.season BETWEEN p.first_season AND p.last_season
+GROUP BY p.period, p.first_season, p.last_season
+ORDER BY p.first_season
+"""
+    return read_sql(engine, sql)
+
+
+# The two margin figures and the games behind them, shared by the by-season and
+# gap-band versions. A lopsided game is one won by 20 points or more.
+_MARGIN_COLUMNS = """
+       AVG(ABS(pts_home - pts_away))::float AS average_margin,
+       1.0 * COUNT(*) FILTER (WHERE ABS(pts_home - pts_away) >= 20) / COUNT(*) AS lopsided_share,
+       COUNT(*) AS games"""
+
+
+def margins_by_season(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Average winning margin and share of games won by 20 or more, by season
+    (question 7; AC-12).
+
+    Games in scope (regular season and playoffs). 2012-13 is left out entirely
+    (its regular season is missing), so there are 37 rows.
+
+    One row per season, oldest first, with columns: season (the year it
+    started), average_margin (points, unrounded), lopsided_share (0 to 1,
+    unrounded), games.
+    """
+    sql = _SEASONS_CTE + f"""
+SELECT season, {_MARGIN_COLUMNS}
+FROM seasons
+GROUP BY season
+ORDER BY season
+"""
+    return read_sql(engine, sql)
+
+
+def margins_by_three_point_gap(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Winning margin and 20-point games by the difference in three-pointers
+    made (question 8; AC-13).
+
+    All games in scope pooled, including the 2012-13 playoffs.
+
+    One row per band, smallest gap first, with columns: band ('0 to 2',
+    '3 to 5', '6 or more'), average_margin (points, unrounded), lopsided_share
+    (0 to 1, unrounded), games.
+    """
+    sql = "WITH " + _IN_SCOPE_CTE + f""",
+banded AS (
+  SELECT CASE WHEN ABS(fg3m_home - fg3m_away) <= 2 THEN '0 to 2'
+              WHEN ABS(fg3m_home - fg3m_away) <= 5 THEN '3 to 5'
+              ELSE '6 or more' END AS band,
+         ABS(fg3m_home - fg3m_away) AS gap, pts_home, pts_away
+  FROM in_scope
+)
+SELECT band, {_MARGIN_COLUMNS}
+FROM banded
+GROUP BY band
+ORDER BY MIN(gap)
+"""
+    return read_sql(engine, sql)
+
+
 # --- Issue #16: the team with more threes, and playoffs against regular season ---
 #
 # The range figures take the first and last season of the range, each written
