@@ -85,6 +85,10 @@ for measure, title in (("accuracy", "Win share by three-point accuracy"),
     data = groups[groups["measure"] == measure].copy()
     data["line"] = data["team_group"].map(GROUP_NAMES)
     data = with_empty_2012(data, ["measure", "team_group", "line"])
+    # Draw (and list) the lines top, rest, bottom: charts.compare_lines keeps the
+    # order the lines first appear, so put them in that order, season by season.
+    data["order"] = data["team_group"].map({g: i for i, g in enumerate(GROUP_NAMES)})
+    data = data.sort_values(["season", "order"], kind="stable")
     charts.show(charts.compare_lines(
         data, "season", "value", "line", kind="percent", highlight="Top five", **SEASON_AXIS,
     ))

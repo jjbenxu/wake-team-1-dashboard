@@ -223,3 +223,10 @@ def test_section2_highlighted_line_uses_the_accent_color(page):
         assert others and all(c != ACCENT.lower() for c in others), "comparison lines must be gray"
     (only,) = colors(found[2]).values()
     assert only == ACCENT.lower()
+
+
+def test_section2_lines_are_listed_top_rest_bottom(page):
+    """design.md: 'top five / rest / bottom five', in that order on charts 1 and 2."""
+    for chart in page.get("plotly_chart")[:2]:
+        names = [t["name"].lower() for t in json.loads(chart.proto.spec)["data"]]
+        assert [n.split()[0] for n in names] == ["top", "rest", "bottom"], names
