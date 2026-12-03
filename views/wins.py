@@ -57,7 +57,7 @@ season_text = season_label(SEASON)
 st.title("2. Whether three-point shooting wins")
 charts.headline(
     f"In {season_text} the top five three-point teams won {charts.fmt(top_acc, 'percent')} of games, "
-    f"the rest of the league {charts.fmt(rest_acc, 'percent')}.",
+    f"all other teams {charts.fmt(rest_acc, 'percent')}.",
     "Win share = games won / games played, regular season, teams pooled by group. "
     "Top and bottom five are ranked each season on three-point accuracy or attempts per game. "
     "\"All other teams\" means every team outside the top five, the bottom five included.",
