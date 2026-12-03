@@ -32,6 +32,13 @@ def load_more_threes() -> pd.DataFrame:
     return metrics.more_threes_win_share(db.get_engine())
 
 
+@st.cache_data(ttl=600)
+def load_teams(season: int, measure: str, end: str) -> pd.DataFrame:
+    """Five teams from one end ("top" or "bottom") of the season's ranking."""
+    ranked = metrics.top_five_teams if end == "top" else metrics.bottom_five_teams
+    return ranked(db.get_engine(), season, measure)
+
+
 def with_empty_2012(df: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
     """Add an empty 2012-13 point to every line, so the chart shows a gap, not a zero."""
     gaps = df[keys].drop_duplicates().assign(season=MISSING_SEASON, value=float("nan"))
@@ -95,6 +102,17 @@ for measure, title in (("accuracy", "Win share by three-point accuracy"),
     charts.show(charts.compare_lines(
         data, "season", "value", "line", kind="percent", highlight="Top five", **SEASON_AXIS,
     ))
+
+# The season's teams: top five and bottom five, side by side by measure.
+st.markdown(f"#### The teams behind the lines, {season_text}")
+for end in ("top", "bottom"):
+    for column, (measure, label, kind) in zip(
+        st.columns(2),
+        (("accuracy", "accuracy", "percent"), ("attempts", "attempts per game", "decimal")),
+    ):
+        with column:
+            st.markdown(f"**{end.capitalize()} five by {label}**")
+            charts.team_table(load_teams(SEASON, measure, end), kind)
 
 st.markdown("#### Win share of the team that made more three-pointers")
 trend = with_empty_2012(more_threes, [])  # one line, so no group columns

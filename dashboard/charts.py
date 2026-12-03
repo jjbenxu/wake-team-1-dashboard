@@ -294,6 +294,21 @@ def show(fig: go.Figure) -> None:
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
+def team_table(teams: pd.DataFrame, kind: str) -> None:
+    """A small ranked-teams table: Team | Measure | Won | Played, no index column.
+
+    `teams` carries team_name, value, won, played (best or worst first, as
+    ranked); `kind` is "percent" or "decimal" and sets how Measure is written.
+    """
+    table = pd.DataFrame({
+        "Team": teams["team_name"],
+        "Measure": [_PY[kind].format(float(v)) for v in teams["value"]],
+        "Won": teams["won"].astype(int),
+        "Played": teams["played"].astype(int),
+    })
+    st.dataframe(table, hide_index=True, width="stretch")
+
+
 def nothing_to_show(what: str = "these filters") -> None:
     """The note shown when a filter leaves no rows."""
     st.info(f"No data for {what}. Widen the filters to see results.")
