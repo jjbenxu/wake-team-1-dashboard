@@ -32,6 +32,13 @@ def load_more_threes() -> pd.DataFrame:
     return metrics.more_threes_win_share(db.get_engine())
 
 
+@st.cache_data(ttl=600)
+def load_teams(season: int, measure: str, end: str) -> pd.DataFrame:
+    """Five teams from one end ("top" or "bottom") of the season's ranking."""
+    ranked = metrics.top_five_teams if end == "top" else metrics.bottom_five_teams
+    return ranked(db.get_engine(), season, measure)
+
+
 def with_empty_2012(df: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
     """Add an empty 2012-13 point to every line, so the chart shows a gap, not a zero."""
     gaps = df[keys].drop_duplicates().assign(season=MISSING_SEASON, value=float("nan"))
@@ -80,7 +87,10 @@ charts.kpi_row(
 )
 
 # Shared by all three charts: flag 2012-13 as missing and name seasons "2022-23".
-SEASON_AXIS = {"missing": [MISSING_SEASON], "tick_label": season_label}
+# The shorter line (1994-95 to 1996-97) is shaded on every trend chart; x is the
+# season's start year, so the band covers 1994 through 1996.
+LINE_MOVED_IN = (1993.5, 1996.5, "League moved the line in, 1994-95 to 1996-97")
+SEASON_AXIS = {"missing": [MISSING_SEASON], "tick_label": season_label, "shade": LINE_MOVED_IN}
 
 for measure, title in (("accuracy", "Win share by three-point accuracy"),
                        ("attempts", "Win share by three-point attempts per game")):
@@ -95,6 +105,17 @@ for measure, title in (("accuracy", "Win share by three-point accuracy"),
     charts.show(charts.compare_lines(
         data, "season", "value", "line", kind="percent", highlight="Top five", **SEASON_AXIS,
     ))
+
+# The season's teams: top five and bottom five, side by side by measure.
+st.markdown(f"#### The teams behind the lines, {season_text}")
+# (measure, how it reads in the table title, how its value is written)
+TEAM_TABLE_MEASURES = [("accuracy", "accuracy", "percent"),
+                       ("attempts", "attempts per game", "decimal")]
+for end in ("top", "bottom"):
+    for column, (measure, label, kind) in zip(st.columns(2), TEAM_TABLE_MEASURES):
+        with column:
+            st.markdown(f"**{end.capitalize()} five by {label}**")
+            charts.team_table(load_teams(SEASON, measure, end), kind)
 
 st.markdown("#### Win share of the team that made more three-pointers")
 trend = with_empty_2012(more_threes, [])  # one line, so no group columns
