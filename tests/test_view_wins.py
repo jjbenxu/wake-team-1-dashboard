@@ -238,3 +238,88 @@ def test_section2_lines_are_listed_top_rest_bottom(page):
     for chart in page.get("plotly_chart")[:2]:
         names = [t["name"].lower() for t in json.loads(chart.proto.spec)["data"]]
         assert [n.split()[0] for n in names] == ["top", "all", "bottom"], names
+
+
+# ---- Issue #20: the four team tables for the default season (AC-8, AC-27) ----
+#
+# design.md draws four small tables under the charts, in this order:
+#     top five by accuracy       | top five by attempts per game
+#     bottom five by accuracy    | bottom five by attempts per game
+# each with the columns Team | Measure | Won | Played. Accuracy is written
+# as a percent with one decimal ("38.7%"), attempts as a number with one
+# decimal ("43.2"). Bottom five run lowest first.
+
+from test_metrics_teams import independent_ranking
+
+TABLE_COLUMNS = ["Team", "Measure", "Won", "Played"]
+TABLE_ORDER = [("accuracy", "top"), ("attempts", "top"), ("accuracy", "bottom"), ("attempts", "bottom")]
+
+# The spec's values for 2022-23: (team, measure as shown, won, played).
+SPEC_TABLES = {
+    ("accuracy", "top"): [
+        ("Philadelphia 76ers", "38.7%", 54, 82), ("Golden State Warriors", "38.5%", 44, 82),
+        ("LA Clippers", "38.1%", 44, 82), ("Denver Nuggets", "37.9%", 53, 82),
+        ("Brooklyn Nets", "37.8%", 45, 82)],
+    ("attempts", "top"): [
+        ("Golden State Warriors", "43.2", 44, 82), ("Boston Celtics", "42.6", 57, 82),
+        ("Dallas Mavericks", "41.0", 38, 82), ("Milwaukee Bucks", "40.3", 58, 82),
+        ("Utah Jazz", "37.8", 37, 82)],
+    ("accuracy", "bottom"): [
+        ("Houston Rockets", "32.7%", 22, 82), ("Charlotte Hornets", "33.0%", 27, 82),
+        ("Toronto Raptors", "33.5%", 41, 82), ("Miami Heat", "34.4%", 44, 82),
+        ("San Antonio Spurs", "34.5%", 22, 82)],
+    ("attempts", "bottom"): [
+        ("Chicago Bulls", "28.9", 40, 82), ("New Orleans Pelicans", "30.1", 42, 82),
+        ("Atlanta Hawks", "30.5", 41, 82), ("Orlando Magic", "31.1", 34, 82),
+        ("Los Angeles Lakers", "31.2", 43, 82)],
+}
+
+
+def tables_on(page):
+    found = page.dataframe
+    assert len(found) == 4, f"section 2 shows {len(found)} team tables, design.md draws 4 (Issue #20)"
+    return [t.value for t in found]
+
+
+def rows_of(table):
+    assert list(table.columns) == TABLE_COLUMNS, list(table.columns)
+    return [(str(r.Team), str(r.Measure), int(r.Won), int(r.Played)) for r in table.itertuples()]
+
+
+def written(measure, value):
+    return f"{value * 100:.1f}%" if measure == "accuracy" else f"{value:.1f}"
+
+
+def test_ac8_tables_order_and_values(page):
+    """The two top-five tables list the spec's teams, in the spec's order, with its figures."""
+    tables = tables_on(page)
+    for key in (("accuracy", "top"), ("attempts", "top")):
+        assert rows_of(tables[TABLE_ORDER.index(key)]) == SPEC_TABLES[key], key
+
+
+def test_ac8_top_five_tables_reconcile_to_the_games(page, engine):
+    """Each top-five table equals the independent season ranking, best first."""
+    tables = tables_on(page)
+    for key in (("accuracy", "top"), ("attempts", "top")):
+        measure = key[0]
+        expected = [(name, written(measure, value), won, played)
+                    for _, name, value, won, played in independent_ranking(engine, 2022, measure)[:5]]
+        assert rows_of(tables[TABLE_ORDER.index(key)]) == expected, key
+
+
+def test_ac27_bottom_five_tables(page):
+    """The two bottom-five tables list the spec's teams, lowest first, with its figures."""
+    tables = tables_on(page)
+    for key in (("accuracy", "bottom"), ("attempts", "bottom")):
+        assert rows_of(tables[TABLE_ORDER.index(key)]) == SPEC_TABLES[key], key
+
+
+def test_ac27_bottom_five_tables_reconcile_to_the_games(page, engine):
+    """Each bottom-five table equals the independent season ranking read from the other end."""
+    tables = tables_on(page)
+    for key in (("accuracy", "bottom"), ("attempts", "bottom")):
+        measure = key[0]
+        ranking = independent_ranking(engine, 2022, measure)
+        expected = [(name, written(measure, value), won, played)
+                    for _, name, value, won, played in ranking[::-1][:5]]
+        assert rows_of(tables[TABLE_ORDER.index(key)]) == expected, key
