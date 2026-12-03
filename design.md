@@ -200,12 +200,17 @@ on the screen, so the reader meets the four lines before the lean.
 | [38.8% share]  [34.2 attempts/game] [36.0% accuracy] [32.3% pts]  |
 |  vs 3.8%        vs 3.4               vs 28.6%         vs 2.6%     |
 +------------------------------------------------------------------+
-| Q1  Three-point share of shots     |  Attempts per team per game  |
-|     (trend_line, band on 1994-97,  |  (trend_line, same band,     |
-|      2012-13 marked missing)       |   2012-13 marked missing)    |
+| Q1  Three-point share of shots                                    |
+|     (trend_line, full width, band on 1994-97, 2012-13 missing)    |
 +------------------------------------------------------------------+
-| Q2  Three-point accuracy           |  Share of points from 3s     |
-|     (trend_line, band, missing)    |  (trend_line, band, missing) |
+| Q1  Attempts per team per game                                    |
+|     (trend_line, full width, same band, 2012-13 missing)          |
++------------------------------------------------------------------+
+| Q2  Three-point accuracy                                          |
+|     (trend_line, full width, band, 2012-13 missing)               |
++------------------------------------------------------------------+
+| Q2  Share of points from 3s                                       |
+|     (trend_line, full width, band, 2012-13 missing)               |
 +------------------------------------------------------------------+
 | Q3  Share of shots before, during, after the shorter line         |
 |     (ranked_bar, percent: during 20.2% / after 16.5% / before 10.3%)|
@@ -256,20 +261,28 @@ the season-by-season charts never move.
 | TAKEAWAY: Games won by 20+ points rose from 12.8% to 15.6%, and   |
 | reach 25.1% when one team out-makes the other by 6+ threes.       |
 +------------------------------------------------------------------+
-| [11.2 pt avg margin] [15.6% lopsided] [25.1% when out-made by 6+] |
-|  vs 10.8 pt            vs 12.8%         vs 11.8% at 0 to 2        |
+| [Average winning margin] [Games won by 20+] [Lopsided when out-   |
+|  11.2 pts]                15.6%]               made by 6+  25.1%]  |
+|  vs 10.8 pt in 1985-86    vs 12.8% in 1985-86  vs 11.8% at 0 to 2  |
 +------------------------------------------------------------------+
-| Q7  Average winning margin        |  Share won by 20+ points      |
-|     (trend_line, missing 2012-13) |  (trend_line, missing 2012-13)|
+| Q7  Average winning margin                                        |
+|     (trend_line, full width, missing 2012-13)                     |
++------------------------------------------------------------------+
+| Q7  Share of games won by 20+ points                              |
+|     (trend_line, full width, missing 2012-13)                     |
 +------------------------------------------------------------------+
 | Q8  Lopsided share by three-point gap (ranked_bar, percent)       |
 |     6+ made: 25.1%, avg margin 13.8 / 3 to 5: 14.2%, 10.9 /       |
 |     0 to 2: 11.8%, 10.4                                           |
 +------------------------------------------------------------------+
-| Q13 Share of wins by 20+: top five vs rest                        |
-|     By accuracy (compare_lines) | By attempts (compare_lines)     |
+| Q13 Share of wins by 20+, top five vs all other teams, by         |
+|     accuracy (compare_lines, full width)                          |
++------------------------------------------------------------------+
+| Q13 The same, by attempts (compare_lines, full width)             |
 +------------------------------------------------------------------+
 Sidebar: page menu. No filters (all 37 seasons shown).
+Charts are stacked one per row at full width, like section 2: they read
+better on a projector and leave room for the labels at the line ends.
 ```
 
 #### 4. Whether the playoffs differ (Brief question D)
@@ -329,6 +342,9 @@ change, with this file updated in the same commit.
   line.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
+- Season-by-season line charts are stacked one per row at full width, never
+  side by side, and share one moderate height (`charts.LINE_CHART_HEIGHT`,
+  300 px) so about two fit on a laptop screen.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
   show the most recent complete period.
 - The cover page, where the app opens, is the exception to the rules above:

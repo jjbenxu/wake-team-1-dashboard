@@ -28,6 +28,9 @@ NEUTRAL = "#B4BAC1"
 NEGATIVE = "#B23B3B"
 TEXT = "#1F2933"
 
+# One height for every season-by-season line chart, so about two fit on a laptop screen.
+LINE_CHART_HEIGHT = 300
+
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
 _D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f", "decimal": ",.1f"}
@@ -271,7 +274,7 @@ def trend_line(
             annotation_position="bottom right",
             annotation_font={"size": 12, "color": TEXT},
         )
-    fig = _house(fig, height=320)
+    fig = _house(fig, height=LINE_CHART_HEIGHT)
     fig.update_layout(margin={"t": top, "b": 52 if missing else 0})
     _label_axis(fig, data[date], tick_label)
     return fig
@@ -320,7 +323,7 @@ def compare_lines(
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     _mark(fig, shade, missing, missing_note)
-    fig = _house(fig, height=340)
+    fig = _house(fig, height=LINE_CHART_HEIGHT)
     fig.update_layout(margin={"l": 0, "r": 190, "t": 34 if shade else 10,
                               "b": (78 if missing_note else 52) if missing else 0})
     _label_axis(fig, data[date], tick_label)
