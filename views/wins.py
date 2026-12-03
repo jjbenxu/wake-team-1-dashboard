@@ -76,7 +76,8 @@ charts.kpi_row(
     caption=f"Win share in {season_text}",
 )
 
-NOTE_KWARGS = {"missing": [MISSING_SEASON], "tick_label": season_label}
+# Shared by all three charts: flag 2012-13 as missing and name seasons "2022-23".
+SEASON_AXIS = {"missing": [MISSING_SEASON], "tick_label": season_label}
 
 for measure, title in (("accuracy", "Win share by three-point accuracy"),
                        ("attempts", "Win share by three-point attempts per game")):
@@ -85,12 +86,12 @@ for measure, title in (("accuracy", "Win share by three-point accuracy"),
     data["line"] = data["team_group"].map(GROUP_NAMES)
     data = with_empty_2012(data, ["measure", "team_group", "line"])
     charts.show(charts.compare_lines(
-        data, "season", "value", "line", kind="percent", highlight="Top five", **NOTE_KWARGS,
+        data, "season", "value", "line", kind="percent", highlight="Top five", **SEASON_AXIS,
     ))
 
 st.subheader("Win share of the team that made more three-pointers")
-trend = with_empty_2012(more_threes, [])
+trend = with_empty_2012(more_threes, [])  # one line, so no group columns
 charts.show(charts.trend_line(
     trend, "season", "value", kind="percent",
-    reference=(0.5, "50%: a coin flip"), **NOTE_KWARGS,
+    reference=(0.5, "50%: a coin flip"), **SEASON_AXIS,
 ))

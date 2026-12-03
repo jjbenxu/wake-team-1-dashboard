@@ -203,3 +203,23 @@ def test_ac6_rest_of_league_includes_the_bottom_five(page, team_seasons):
             # Leaving the bottom five out would give a different number.
             middle = teams[(rank[teams.index] > 5) & (rank[teams.index] <= teams["teams"] - 5)]
             assert rest[season] != pytest.approx(middle["won"].sum() / middle["played"].sum(), rel=1e-9)
+
+
+# ---- added at the Design Lead's request (style rule: accent = the line the headline is about) ----
+
+def test_section2_highlighted_line_uses_the_accent_color(page):
+    """Top five (charts 1 and 2) and the more-threes line (chart 3) are accent; the rest are not."""
+    from dashboard.charts import ACCENT
+
+    def colors(element):
+        spec = json.loads(element.proto.spec)
+        return {t["name"]: t["line"]["color"].lower() for t in spec["data"]}
+
+    found = page.get("plotly_chart")
+    for chart in found[:2]:
+        drawn = colors(chart)
+        assert drawn[next(n for n in drawn if n.lower().startswith("top"))] == ACCENT.lower()
+        others = [c for n, c in drawn.items() if not n.lower().startswith("top")]
+        assert others and all(c != ACCENT.lower() for c in others), "comparison lines must be gray"
+    (only,) = colors(found[2]).values()
+    assert only == ACCENT.lower()

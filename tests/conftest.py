@@ -30,3 +30,16 @@ def scalar(engine, sql: str, params: dict | None = None):
     """The single value an independent SQL query returns."""
     with engine.connect() as conn:
         return conn.execute(text(sql), params or {}).scalar_one()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_secrets():
+    """Streamlit remembers the secrets file it read first for the whole run.
+
+    One test points the app at a fake secrets file (password not pasted); without
+    this reset, every page test after it would see that fake file and stop.
+    """
+    import streamlit as st
+
+    yield
+    st.secrets._reset()
