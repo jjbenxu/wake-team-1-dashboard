@@ -42,4 +42,7 @@ def _fresh_secrets():
     import streamlit as st
 
     yield
+    # `_reset` is a private Streamlit method (no public way to clear the loaded
+    # secrets). Checked against the Streamlit version installed when this was
+    # written; if a Streamlit upgrade removes it, this is the line to revisit.
     st.secrets._reset()

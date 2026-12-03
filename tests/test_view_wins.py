@@ -100,7 +100,7 @@ def tiles_on(page):
 
 
 def pick(lines, first_word):
-    """The line whose name starts with 'top', 'rest' or 'bottom'."""
+    """The line whose name starts with 'top', 'all' (All other teams) or 'bottom'."""
     matches = [v for name, v in lines.items() if name.lower().startswith(first_word)]
     assert len(matches) == 1, f"expected one '{first_word}...' line, found {list(lines)}"
     return matches[0]
@@ -124,7 +124,7 @@ def check_line_reconciles(line, team_seasons, measure, group):
 
 def test_ac6_section2_accuracy_lines(page, team_seasons):
     chart, _ = charts_on(page)[0]
-    top, rest = pick(chart, "top"), pick(chart, "rest")
+    top, rest = pick(chart, "top"), pick(chart, "all")
     # AC-6: 58.5% and 48.3% in 2022-23, 68.8% and 46.2% in 2015-16
     assert (points(top[2022]), points(rest[2022])) == (58.5, 48.3)
     assert (points(top[2015]), points(rest[2015])) == (68.8, 46.2)
@@ -135,11 +135,12 @@ def test_ac6_section2_accuracy_lines(page, team_seasons):
     assert "58.5%" in takeaway and "48.3%" in takeaway
     tile = tiles_on(page)[0]
     assert tile.value == "58.5%" and "48.3%" in tile.delta
+    assert tile.delta.startswith(f"+{(top[2022] - rest[2022]) * 100:.1f} pts")
 
 
 def test_ac7_section2_attempts_lines(page, team_seasons):
     chart, _ = charts_on(page)[1]
-    top, rest = pick(chart, "top"), pick(chart, "rest")
+    top, rest = pick(chart, "top"), pick(chart, "all")
     # AC-7: 57.1% and 48.6% in 2022-23, 63.7% and 47.3% in 2015-16
     assert (points(top[2022]), points(rest[2022])) == (57.1, 48.6)
     assert (points(top[2015]), points(rest[2015])) == (63.7, 47.3)
@@ -147,6 +148,7 @@ def test_ac7_section2_attempts_lines(page, team_seasons):
     check_line_reconciles(rest, team_seasons, "attempts", "rest")
     tile = tiles_on(page)[1]
     assert tile.value == "57.1%" and "48.6%" in tile.delta
+    assert tile.delta.startswith(f"+{(top[2022] - rest[2022]) * 100:.1f} pts")
 
 
 def test_ac11_section2_more_threes_line(page, engine):
@@ -162,6 +164,7 @@ def test_ac11_section2_more_threes_line(page, engine):
         assert drawn[season] == pytest.approx(float(row["value"]), rel=1e-9), season
     tile = tiles_on(page)[3]
     assert tile.value == "66.9%" and "42.8%" in tile.delta
+    assert tile.delta.startswith(f"+{(line[2022] - line[1985]) * 100:.1f} pts")
 
 
 def test_ac22_section2_bottom_five_lines(page, team_seasons):
@@ -173,7 +176,12 @@ def test_ac22_section2_bottom_five_lines(page, team_seasons):
     assert (points(bottom_attempts[2022]), points(bottom_attempts[2015])) == (48.8, 48.3)
     check_line_reconciles(bottom_accuracy, team_seasons, "accuracy", "bottom")
     check_line_reconciles(bottom_attempts, team_seasons, "attempts", "bottom")
-    assert tiles_on(page)[2].value == "38.0%"
+    tile = tiles_on(page)[2]
+    assert tile.value == "38.0%"
+    # compared with the rest of the league in 2022-23 (48.3%, AC-6)
+    rest = pick(accuracy, "all")
+    assert "48.3%" in tile.delta
+    assert tile.delta.startswith(f"-{(rest[2022] - bottom_accuracy[2022]) * 100:.1f} pts")
 
 
 # ---- the two extra checks asked for at the start of the Issue --------------
@@ -192,7 +200,7 @@ def test_ac19_section2_charts_mark_2012_13_missing(page):
 def test_ac6_rest_of_league_includes_the_bottom_five(page, team_seasons):
     """"The rest of the league" is every team outside the top five, bottom five included."""
     for chart_number, measure in ((0, "accuracy"), (1, "attempts")):
-        rest = pick(charts_on(page)[chart_number][0], "rest")
+        rest = pick(charts_on(page)[chart_number][0], "all")
         rank = team_seasons[f"{measure}_rank"]
         for season in (2022, 2015):
             teams = team_seasons[team_seasons["season"] == season]
@@ -226,7 +234,7 @@ def test_section2_highlighted_line_uses_the_accent_color(page):
 
 
 def test_section2_lines_are_listed_top_rest_bottom(page):
-    """design.md: 'top five / rest / bottom five', in that order on charts 1 and 2."""
+    """design.md: 'top five / all other teams / bottom five', in that order on charts 1 and 2."""
     for chart in page.get("plotly_chart")[:2]:
         names = [t["name"].lower() for t in json.loads(chart.proto.spec)["data"]]
-        assert [n.split()[0] for n in names] == ["top", "rest", "bottom"], names
+        assert [n.split()[0] for n in names] == ["top", "all", "bottom"], names
