@@ -65,9 +65,11 @@ def row(letter: str, question: str, source: str, takeaway: str) -> None:
 shots = load_share_of_shots().set_index("season")["value"]
 shots_then, shots_earlier, shots_now = shots[FIRST], shots[EARLIER], shots[NOW]
 
-groups = load_groups()
-groups = groups[(groups["measure"] == "accuracy") & (groups["season"] == NOW)].set_index("team_group")["value"]
-top, rest, bottom = groups["top"], groups["rest"], groups["bottom"]
+# Win share by team group in 2022-23, with teams ranked by three-point accuracy.
+all_groups = load_groups()
+accuracy_now = all_groups[(all_groups["measure"] == "accuracy") & (all_groups["season"] == NOW)]
+win_share = accuracy_now.set_index("team_group")["value"]
+top, rest, bottom = win_share["top"], win_share["rest"], win_share["bottom"]
 
 margins = load_margins().set_index("season")["lopsided_share"]
 big_then, big_now = margins[FIRST], margins[NOW]
