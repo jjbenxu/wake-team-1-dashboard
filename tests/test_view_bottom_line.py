@@ -145,7 +145,7 @@ def test_ac24_bottom_line_figures(page, league, playoffs_range, accuracy_groups)
         for figure in wanted:
             assert figure in takeaway, f"row {letter} should show {figure}: {takeaway!r}"
 
-    # The bottom line is the first section: its tiles come before its rows, and nothing else leads.
+    # The page's title is the bottom line.
     assert len(page.title) == 1 and page.title[0].value == "The bottom line"
     # Row D names its season range, 2013-14 to 2022-23.
     assert "2013" in takeaways_on(page)[3] and "2022" in takeaways_on(page)[3]
@@ -165,3 +165,29 @@ def test_ac26_takeaways_one_sentence_no_cause_words(page):
         assert text.endswith((".", "!", "?")), f"row {letter} does not end like a sentence: {text!r}"
         found = CAUSE_WORDS.search(text)
         assert not found, f"row {letter} uses the word {found.group(0)!r}: {text!r}"
+
+
+# ---- the other figures in the takeaways (added with approval, review of PR #48) ----
+
+EXTRA_SQL = TEAM_ROWS + """
+SELECT 'share_2017' AS name, 1.0 * SUM(fg3a) / SUM(fga) AS value FROM in_scope WHERE season = 2017
+UNION ALL
+SELECT CASE WHEN ABS(fg3m - opp_fg3m) <= 2 THEN 'band_low' ELSE 'band_high' END,
+       1.0 * SUM(CASE WHEN wl = 'W' AND plus_minus >= 20 THEN 1 ELSE 0 END) / (COUNT(*) / 2)
+FROM in_scope
+WHERE ABS(fg3m - opp_fg3m) <= 2 OR ABS(fg3m - opp_fg3m) >= 6
+GROUP BY 1
+"""
+
+
+def test_ac24_other_takeaway_figures_reconcile(page, engine):
+    """33.8% (2017-18), 48.3% (the rest), 25.1% and 11.8% (gap bands) equal independent answers."""
+    extra = read_sql(engine, EXTRA_SQL).set_index("name")["value"].astype(float)
+    team_seasons = read_sql(engine, INDEPENDENT_TEAM_SEASONS)
+    won, played = independent_groups(team_seasons, "accuracy", "rest", "won", "played")[2022]
+    expected = {"A": pct(extra["share_2017"]), "B": pct(won / played),
+                "C": pct(extra["band_high"]), "C ": pct(extra["band_low"])}
+    assert list(expected.values()) == ["33.8%", "48.3%", "25.1%", "11.8%"]
+    takeaways = dict(zip(LETTERS, takeaways_on(page)))
+    for row_letter, figure in expected.items():
+        assert figure in takeaways[row_letter.strip()], (row_letter, figure, takeaways[row_letter.strip()])

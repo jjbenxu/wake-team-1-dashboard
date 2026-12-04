@@ -53,6 +53,14 @@ def pct(value: float) -> str:
     return charts.fmt(value, "percent")
 
 
+def moved(now_value: float, before: float) -> str:
+    """'up from', 'down from' or 'level with', from the two figures as written on screen."""
+    now_text, before_text = pct(now_value), pct(before)
+    if now_text == before_text:
+        return "level with"
+    return "up from" if now_value > before else "down from"
+
+
 def row(letter: str, question: str, source: str, takeaway: str) -> None:
     """One row: its heading, then its takeaway as the very next markdown."""
     with st.container():
@@ -95,13 +103,13 @@ charts.headline(
 
 charts.kpi_row(
     [
-        {"label": "Three-point share of shots", "value": shots_now, "kind": "percent",
+        {"label": "3-pt share of shots", "value": shots_now, "kind": "percent",
          "delta": shots_now - shots_then, "versus": f"vs {pct(shots_then)} in {then}"},
         {"label": "Top five win share", "value": top, "kind": "percent",
          "delta": top - bottom, "versus": f"vs {pct(bottom)} bottom five"},
         {"label": "Games won by 20+", "value": big_now, "kind": "percent",
          "delta": big_now - big_then, "versus": f"vs {pct(big_then)} in {then}"},
-        {"label": "Playoff win share, more threes", "value": more_p, "kind": "percent",
+        {"label": "Playoff win, more 3s", "value": more_p, "kind": "percent",
          "delta": more_p - more_r, "versus": f"vs {pct(more_r)} regular season"},
     ],
     caption=f"{now} for the first three; {range_label} for the fourth. "
@@ -109,13 +117,13 @@ charts.kpi_row(
 )
 
 row("A", "How far has shot selection shifted?", "Q14, from Q1",
-    f"{pct(shots_now)} of shots in {now}, up from {pct(shots_then)} in {then} "
-    f"and from {pct(shots_earlier)} in {earlier}.")
+    f"{pct(shots_now)} of shots in {now}, {moved(shots_now, shots_then)} {pct(shots_then)} in {then} "
+    f"and {moved(shots_now, shots_earlier)} {pct(shots_earlier)} in {earlier}.")
 row("B", "Do the best three-point teams win more?", "Q14, from Q4, Q12",
     f"{pct(top)} for the top five by accuracy in {now} vs {pct(rest)} for the rest; "
     f"the bottom five won {pct(bottom)}.")
 row("C", "Are games more lopsided?", "Q14, from Q7",
-    f"{pct(big_now)} won by 20+ in {now}, up from {pct(big_then)} in {then}; "
+    f"{pct(big_now)} won by 20+ in {now}, {moved(big_now, big_then)} {pct(big_then)} in {then}; "
     f"{pct(band_high)} where one team made 6+ more threes vs {pct(band_low)} for a gap of 0-2.")
 row("D", "Is the playoff picture different?", "Q14, from Q10",
     f"{range_label}: the team with more threes won {pct(more_p)} of playoff games and "
