@@ -547,3 +547,54 @@ def lopsided_wins_by_group(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """
     sql = _grouped_teams_sql("'top', 'rest'", "lopsided_wins", "won")
     return read_sql(engine, sql).rename(columns={"won": "wins"})
+
+
+# --- Issue #31: the evidence lean (question 16; AC-29, AC-30) -------------------
+#
+# Four fixed comparisons, one per brief question, each pointing toward moving
+# the line back or toward leaving it (spec: Metric definitions > Evidence lean).
+# The directions are 'moving' and 'leaving'; the lean is 'moving', 'leaving' or
+# 'none' (no clear lean).
+
+
+def evidence_comparisons(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """The figures behind the four evidence-lean comparisons (question 16; AC-29).
+
+    Fixed points, like the bottom-line figures; no filter reaches them.
+
+    One row per comparison part, in this order, with columns: question ('A' to
+    'D'), part (1 or 2), value and against (shares from 0 to 1, unrounded),
+    rule ('higher': the part holds when value is higher than against; 'lower':
+    when value is lower than against), games (the games behind `against` for
+    question A, the 2017-18 season; empty for the other rows).
+
+      A 1  share of shots, 2022-23              against 2017-18 (all games)   higher
+      B 1  win share, top five by accuracy      against all other teams       higher
+      B 2  win share, bottom five by accuracy   against one half (0.5)        lower
+      C 1  share of games won by 20+, 2022-23   against 1985-86               higher
+      C 2  share won by 20+, gap of 6 or more   against a gap of 0 to 2       higher
+      D 1  playoff share of shots               against the regular season    higher
+      D 2  playoff win share, team with more 3s against the regular season    higher
+
+    B is 2022-23, regular season only; D is 2013-14 to 2022-23.
+    """
+    raise NotImplementedError("Issue #31")
+
+
+def comparison_directions(comparisons: pd.DataFrame) -> dict[str, str]:
+    """Which way each comparison points: {'A': 'moving' or 'leaving', ...}.
+
+    `comparisons` has the columns of `evidence_comparisons`. A question points
+    toward moving the line back only when every one of its parts holds; a tie
+    (value equal to against) does not hold, so it counts toward leaving it.
+    """
+    raise NotImplementedError("Issue #31")
+
+
+def evidence_lean(directions: dict[str, str]) -> str:
+    """The lean from the four directions (spec: Evidence lean).
+
+    'moving' when 3 or 4 of the four point toward moving the line back,
+    'leaving' when 3 or 4 point toward leaving it, 'none' at 2 and 2.
+    """
+    raise NotImplementedError("Issue #31")

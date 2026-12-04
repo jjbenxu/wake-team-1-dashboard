@@ -191,3 +191,138 @@ def test_ac24_other_takeaway_figures_reconcile(page, engine):
     takeaways = dict(zip(LETTERS, takeaways_on(page)))
     for row_letter, figure in expected.items():
         assert figure in takeaways[row_letter.strip()], (row_letter, figure, takeaways[row_letter.strip()])
+
+
+# ---- Issue #31: the recommendation panel (AC-29, AC-30) --------------------
+#
+# How the tests find the panel (so the build draws it this way): the panel
+# starts at one `st.subheader` whose text starts with "Recommendation", and
+# everything after it on the page belongs to the panel, because design.md
+# draws the panel as the last thing on the screen. Inside it:
+#
+#   - each of the four rows carries the plain-text label "Points toward moving
+#     the line back" or "Points toward leaving it";
+#   - the lean sentence and the rows are `st.markdown`; none of them may start
+#     with "**A", "**B", "**C" or "**D", which mark the four rows above;
+#   - the shorter-line background figures and the fixed-figures note are
+#     `st.caption`, so they read as background and stay out of the four rows.
+
+MOVING, LEAVING = "points toward moving the line back", "points toward leaving it"
+INPUTS = ["selectbox", "select_slider", "slider", "multiselect", "radio", "number_input",
+          "text_input", "text_area", "date_input", "checkbox", "toggle", "button"]
+
+GAMES_2017 = TEAM_ROWS + "SELECT COUNT(*) / 2 FROM in_scope WHERE season = 2017"
+
+SHORTER_LINE = TEAM_ROWS + """
+SELECT CASE WHEN season <= 1993 THEN 'before' WHEN season <= 1996 THEN 'during' ELSE 'after' END AS period,
+       1.0 * SUM(fg3a) / SUM(fga) AS value
+FROM in_scope
+WHERE season BETWEEN 1991 AND 1999
+GROUP BY 1
+"""
+
+
+def in_order(block):
+    """Every element on the page, in the order the reader meets it."""
+    for child in block.children.values():
+        if hasattr(child, "children"):
+            yield from in_order(child)
+        else:
+            yield child
+
+
+def panel_on(app):
+    """The elements of the recommendation panel: everything after its subheader."""
+    elements = list(in_order(app.main))
+    starts = [i for i, e in enumerate(elements)
+              if e.type == "subheader" and str(e.value).startswith("Recommendation")]
+    assert len(starts) == 1, (
+        f"expected one subheader starting 'Recommendation' on the bottom line, found {len(starts)} (Issue #31)")
+    return elements[starts[0] + 1:]
+
+
+def words(elements, kind=None):
+    """The text of these elements, of one kind ('markdown', 'caption') or of all."""
+    return " ".join(str(getattr(e, "value", "")) for e in elements if kind is None or e.type == kind)
+
+
+def run_bottom_line(session=None):
+    here = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        app = AppTest.from_file(str(ROOT / "views" / "bottom_line.py"), default_timeout=60)
+        for key, value in (session or {}).items():
+            app.session_state[key] = value
+        app.run()
+    finally:
+        os.chdir(here)
+    assert not app.exception, app.exception
+    return app
+
+
+def test_ac29_panel_shows_comparisons_and_lean(page, engine, league, playoffs_range, accuracy_groups):
+    """The panel shows each comparison's figures, which way each points, and one lean sentence."""
+    rows = words(panel_on(page), "markdown")
+    extra = read_sql(engine, EXTRA_SQL).set_index("name")["value"].astype(float)
+    team_seasons = read_sql(engine, INDEPENDENT_TEAM_SEASONS)
+    won, played = independent_groups(team_seasons, "accuracy", "rest", "won", "played")[2022]
+    games_2017 = int(read_sql(engine, GAMES_2017).iloc[0, 0])
+    play, reg = playoffs_range.loc["Playoffs"], playoffs_range.loc["Regular Season"]
+
+    figures = {
+        "A": [pct(float(league.loc[2022, "share_of_shots"])), pct(extra["share_2017"]), f"{games_2017:,}"],
+        "B": [pct(accuracy_groups["top"]), pct(won / played), pct(accuracy_groups["bottom"])],
+        "C": [pct(float(league.loc[2022, "lopsided"])), pct(float(league.loc[1985, "lopsided"])),
+              pct(extra["band_high"]), pct(extra["band_low"])],
+        "D": [pct(play["share_of_shots"]), pct(reg["share_of_shots"]),
+              pct(play["more_threes"]), pct(reg["more_threes"])],
+    }
+    # The independent answers are the values AC-29 names.
+    assert figures == {
+        "A": ["38.8%", "33.8%", "1,312"],
+        "B": ["58.5%", "48.3%", "38.0%"],
+        "C": ["15.6%", "12.8%", "25.1%", "11.8%"],
+        "D": ["36.1%", "33.9%", "67.4%", "65.7%"],
+    }
+    for letter, wanted in figures.items():
+        for figure in wanted:
+            assert figure in rows, f"the panel's row {letter} should show {figure}"
+
+    # All four comparisons point toward moving, and one sentence states the lean.
+    lower = rows.lower()
+    assert lower.count(MOVING) == 4 and lower.count(LEAVING) == 0, lower
+    assert lower.count("the evidence leans toward moving the line back") == 1, lower
+
+
+def test_ac29_shorter_line_background_figures(page, engine):
+    """10.3%, 20.2% and 16.5% are shown as background, outside the count of four."""
+    periods = read_sql(engine, SHORTER_LINE).set_index("period")["value"].astype(float)
+    shown = [pct(periods[p]) for p in ("before", "during", "after")]
+    assert shown == ["10.3%", "20.2%", "16.5%"]
+
+    panel = panel_on(page)
+    background, rows = words(panel, "caption"), words(panel, "markdown")
+    for figure in shown:
+        assert figure in background, f"the panel's background caption should show {figure}"
+        assert figure not in rows, f"{figure} is background: it does not belong in the four rows or the lean"
+    labels = rows.lower().count(MOVING) + rows.lower().count(LEAVING)
+    assert labels == 4, f"the lean counts four comparisons, the panel labels {labels}"
+
+
+def test_ac30_panel_fixed_when_filters_change(page):
+    """Nothing in the panel changes with the season filter or the season range."""
+    before = words(panel_on(page))
+    # No filter reaches the page: it offers no input of any kind.
+    for kind in INPUTS:
+        assert len(getattr(page, kind)) == 0, f"the bottom line has a {kind}; its figures are fixed"
+    # A reader who has set the filters on sections 2 and 4 sees the same panel.
+    after = run_bottom_line({"season": 2015, "first_season": 1993, "last_season": 1993})
+    assert words(panel_on(after)) == before
+
+
+def test_ac30_panel_wording_no_cause_words_names_aubrey(page):
+    """The panel uses no cause or proof wording and says the decision is Aubrey's."""
+    text = words(panel_on(page))
+    found = CAUSE_WORDS.search(text)
+    assert not found, f"the panel uses the word {found.group(0)!r}"
+    assert re.search(r"decision is Aubrey['’]s", text), "the panel should say the decision is Aubrey's"
