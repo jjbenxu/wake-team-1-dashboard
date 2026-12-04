@@ -547,3 +547,88 @@ def lopsided_wins_by_group(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """
     sql = _grouped_teams_sql("'top', 'rest'", "lopsided_wins", "won")
     return read_sql(engine, sql).rename(columns={"won": "wins"})
+
+
+# --- Issue #31: the evidence lean (question 16; AC-29, AC-30) -------------------
+#
+# Four fixed comparisons, one per brief question, each pointing toward moving
+# the line back or toward leaving it (spec: Metric definitions > Evidence lean).
+# The directions are 'moving' and 'leaving'; the lean is 'moving', 'leaving' or
+# 'none' (no clear lean).
+
+_LEAN_FIRST, _LEAN_EARLIER, _LEAN_NOW = 1985, 2017, 2022   # 1985-86, 2017-18, 2022-23
+_LEAN_RANGE = (2013, 2022)                                  # question D: 2013-14 to 2022-23
+
+
+def evidence_comparisons(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """The figures behind the four evidence-lean comparisons (question 16; AC-29).
+
+    Fixed points, like the bottom-line figures; no filter reaches them.
+
+    One row per comparison part, in this order, with columns: question ('A' to
+    'D'), part (1 or 2), value and against (shares from 0 to 1, unrounded),
+    rule ('higher': the part holds when value is higher than against; 'lower':
+    when value is lower than against), games (the games behind `against` for
+    question A, the 2017-18 season; empty for the other rows).
+
+      A 1  share of shots, 2022-23              against 2017-18 (all games)   higher
+      B 1  win share, top five by accuracy      against all other teams       higher
+      B 2  win share, bottom five by accuracy   against one half (0.5)        lower
+      C 1  share of games won by 20+, 2022-23   against 1985-86               higher
+      C 2  share won by 20+, gap of 6 or more   against a gap of 0 to 2       higher
+      D 1  playoff share of shots               against the regular season    higher
+      D 2  playoff win share, team with more 3s against the regular season    higher
+
+    B is 2022-23, regular season only; D is 2013-14 to 2022-23.
+    """
+    shots = league_share_of_shots(engine).set_index("season")["value"]
+    by_season = margins_by_season(engine).set_index("season")
+    bands = margins_by_three_point_gap(engine).set_index("band")["lopsided_share"]
+    groups = win_share_by_group(engine)
+    by_accuracy = groups[(groups["measure"] == "accuracy") & (groups["season"] == _LEAN_NOW)]
+    win_share = by_accuracy.set_index("team_group")["value"]
+    range_shots = share_of_shots_by_type(engine, *_LEAN_RANGE).set_index("season_type")["value"]
+    more_threes = more_threes_win_share_by_type(engine, *_LEAN_RANGE).set_index("season_type")["value"]
+    lopsided = by_season["lopsided_share"]
+
+    rows = [
+        ("A", 1, shots[_LEAN_NOW], shots[_LEAN_EARLIER], "higher", by_season.loc[_LEAN_EARLIER, "games"]),
+        ("B", 1, win_share["top"], win_share["rest"], "higher", None),
+        ("B", 2, win_share["bottom"], 0.5, "lower", None),
+        ("C", 1, lopsided[_LEAN_NOW], lopsided[_LEAN_FIRST], "higher", None),
+        ("C", 2, bands["6 or more"], bands["0 to 2"], "higher", None),
+        ("D", 1, range_shots["Playoffs"], range_shots["Regular Season"], "higher", None),
+        ("D", 2, more_threes["Playoffs"], more_threes["Regular Season"], "higher", None),
+    ]
+    frame = pd.DataFrame(rows, columns=["question", "part", "value", "against", "rule", "games"])
+    return frame.astype({"value": float, "against": float, "games": float})
+
+
+def comparison_directions(comparisons: pd.DataFrame) -> dict[str, str]:
+    """Which way each comparison points: {'A': 'moving' or 'leaving', ...}.
+
+    `comparisons` has the columns of `evidence_comparisons`. A question points
+    toward moving the line back only when every one of its parts holds; a tie
+    (value equal to against) does not hold, so it counts toward leaving it.
+    """
+    holds = {}
+    for row in comparisons.itertuples():
+        value, against = float(row.value), float(row.against)
+        part_holds = value > against if row.rule == "higher" else value < against
+        holds[row.question] = holds.get(row.question, True) and part_holds
+    return {question: "moving" if held else "leaving" for question, held in holds.items()}
+
+
+def evidence_lean(directions: dict[str, str]) -> str:
+    """The lean from the four directions (spec: Evidence lean).
+
+    'moving' when 3 or 4 of the four point toward moving the line back,
+    'leaving' when 3 or 4 point toward leaving it, 'none' at 2 and 2.
+    """
+    moving = sum(1 for way in directions.values() if way == "moving")
+    leaving = len(directions) - moving
+    if moving >= 3:
+        return "moving"
+    if leaving >= 3:
+        return "leaving"
+    return "none"
