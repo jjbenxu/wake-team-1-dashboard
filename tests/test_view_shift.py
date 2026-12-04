@@ -218,3 +218,12 @@ def test_section1_trend_charts_carry_the_shorter_line_band(page):
         shapes = json.loads(chart.proto.spec)["layout"].get("shapes", [])
         assert any(s.get("type") == "rect" and s["x0"] < 1994 and s["x1"] > 1996 for s in shapes), (
             f"chart {number + 1} does not shade 1994-95 to 1996-97")
+
+
+def test_section1_shorter_line_chart_names_the_missing_playoffs(page):
+    """design.md: Q3 carries a note that the playoffs for 1993-94, 1995-96 and 1999-00
+    are missing from the data (added after review of #46)."""
+    captions = " ".join(c.value for c in page.caption)
+    for season in ("1993-94", "1995-96", "1999-00"):
+        assert season in captions, f"the shorter-line note does not name {season}"
+    assert "missing from the data" in captions
