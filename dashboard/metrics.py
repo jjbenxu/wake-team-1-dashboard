@@ -556,6 +556,9 @@ def lopsided_wins_by_group(engine: sqlalchemy.Engine) -> pd.DataFrame:
 # The directions are 'moving' and 'leaving'; the lean is 'moving', 'leaving' or
 # 'none' (no clear lean).
 
+_LEAN_FIRST, _LEAN_EARLIER, _LEAN_NOW = 1985, 2017, 2022   # 1985-86, 2017-18, 2022-23
+_LEAN_RANGE = (2013, 2022)                                  # question D: 2013-14 to 2022-23
+
 
 def evidence_comparisons(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """The figures behind the four evidence-lean comparisons (question 16; AC-29).
@@ -578,7 +581,27 @@ def evidence_comparisons(engine: sqlalchemy.Engine) -> pd.DataFrame:
 
     B is 2022-23, regular season only; D is 2013-14 to 2022-23.
     """
-    raise NotImplementedError("Issue #31")
+    shots = league_share_of_shots(engine).set_index("season")["value"]
+    by_season = margins_by_season(engine).set_index("season")
+    bands = margins_by_three_point_gap(engine).set_index("band")["lopsided_share"]
+    groups = win_share_by_group(engine)
+    by_accuracy = groups[(groups["measure"] == "accuracy") & (groups["season"] == _LEAN_NOW)]
+    win_share = by_accuracy.set_index("team_group")["value"]
+    range_shots = share_of_shots_by_type(engine, *_LEAN_RANGE).set_index("season_type")["value"]
+    more_threes = more_threes_win_share_by_type(engine, *_LEAN_RANGE).set_index("season_type")["value"]
+    lopsided = by_season["lopsided_share"]
+
+    rows = [
+        ("A", 1, shots[_LEAN_NOW], shots[_LEAN_EARLIER], "higher", by_season.loc[_LEAN_EARLIER, "games"]),
+        ("B", 1, win_share["top"], win_share["rest"], "higher", None),
+        ("B", 2, win_share["bottom"], 0.5, "lower", None),
+        ("C", 1, lopsided[_LEAN_NOW], lopsided[_LEAN_FIRST], "higher", None),
+        ("C", 2, bands["6 or more"], bands["0 to 2"], "higher", None),
+        ("D", 1, range_shots["Playoffs"], range_shots["Regular Season"], "higher", None),
+        ("D", 2, more_threes["Playoffs"], more_threes["Regular Season"], "higher", None),
+    ]
+    frame = pd.DataFrame(rows, columns=["question", "part", "value", "against", "rule", "games"])
+    return frame.astype({"value": float, "against": float, "games": float})
 
 
 def comparison_directions(comparisons: pd.DataFrame) -> dict[str, str]:
@@ -588,7 +611,14 @@ def comparison_directions(comparisons: pd.DataFrame) -> dict[str, str]:
     toward moving the line back only when every one of its parts holds; a tie
     (value equal to against) does not hold, so it counts toward leaving it.
     """
-    raise NotImplementedError("Issue #31")
+    holds = {}
+    for row in comparisons.itertuples():
+        # Compared as the screen writes them (one decimal place), so two figures
+        # that read the same on screen are a tie.
+        value, against = round(float(row.value) * 100, 1), round(float(row.against) * 100, 1)
+        part_holds = value > against if row.rule == "higher" else value < against
+        holds[row.question] = holds.get(row.question, True) and part_holds
+    return {question: "moving" if held else "leaving" for question, held in holds.items()}
 
 
 def evidence_lean(directions: dict[str, str]) -> str:
@@ -597,4 +627,10 @@ def evidence_lean(directions: dict[str, str]) -> str:
     'moving' when 3 or 4 of the four point toward moving the line back,
     'leaving' when 3 or 4 point toward leaving it, 'none' at 2 and 2.
     """
-    raise NotImplementedError("Issue #31")
+    moving = sum(1 for way in directions.values() if way == "moving")
+    leaving = len(directions) - moving
+    if moving >= 3:
+        return "moving"
+    if leaving >= 3:
+        return "leaving"
+    return "none"

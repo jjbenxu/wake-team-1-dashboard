@@ -1,10 +1,10 @@
-"""The bottom line: drawn in design.md (Issue #17; AC-24, AC-26).
+"""The bottom line: drawn in design.md (Issues #17 and #31; AC-24, AC-26, AC-29, AC-30).
 
-The first screen after the cover: a headline, four number tiles, and one row
-per brief question (A to D), each a heading and a one-sentence takeaway. Every
-figure comes from the metric functions the other screens use, so the numbers
-here are the numbers there. The "Back if / Leave if" lines and the
-recommendation panel belong to a later Issue (AC-29, AC-30).
+The first screen after the cover: a headline, four number tiles, one row per
+brief question (A to D), each a heading, a one-sentence takeaway and the rule
+that says which way it points, and then the recommendation panel. Every figure
+comes from the metric functions the other screens use, so the numbers here are
+the numbers there. Nothing on this page follows a filter.
 """
 
 import pandas as pd
@@ -49,6 +49,16 @@ def load_range_shots() -> pd.DataFrame:
     return metrics.share_of_shots_by_type(db.get_engine(), RANGE_FIRST, RANGE_LAST)
 
 
+@st.cache_data(ttl=600)
+def load_comparisons() -> pd.DataFrame:
+    return metrics.evidence_comparisons(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_shorter_line() -> pd.DataFrame:
+    return metrics.shorter_line_periods(db.get_engine())
+
+
 def pct(value: float) -> str:
     return charts.fmt(value, "percent")
 
@@ -61,11 +71,31 @@ def moved(now_value: float, before: float) -> str:
     return "up from" if now_value > before else "down from"
 
 
-def row(letter: str, question: str, source: str, takeaway: str) -> None:
-    """One row: its heading, then its takeaway as the very next markdown."""
+def row(letter: str, question: str, source: str, takeaway: str, back_if: str, leave_if: str) -> None:
+    """One row: its heading, its takeaway as the very next markdown, then its rule."""
     with st.container():
         st.markdown(f"**{letter}  {question}**  \n*{source}*")
         st.markdown(takeaway)
+        st.caption(f"Points toward moving the line back if: {back_if}  \n"
+                   f"Points toward leaving it if: {leave_if}")
+
+
+EITHER_FAILS = "either part fails (a tie counts toward leaving it)."
+POINTS = {"moving": "Points toward moving the line back", "leaving": "Points toward leaving it"}
+LEANS = {
+    "moving": "The evidence leans toward moving the line back.",
+    "leaving": "The evidence leans toward leaving it.",
+    "none": "The evidence shows no clear lean.",
+}
+COUNT_WORDS = {0: "None", 1: "One", 2: "Two", 3: "Three", 4: "All four"}
+
+
+def panel_row(letter: str, question: str, figures: str, direction: str) -> None:
+    """One comparison in the recommendation panel: question, figures compared, which way it points."""
+    name, compared, label = st.columns([2, 4, 2])
+    name.markdown(f"{letter}  {question}")
+    compared.markdown(figures)
+    label.markdown(POINTS[direction])
 
 
 # ---- the figures -------------------------------------------------------------
@@ -118,14 +148,62 @@ charts.kpi_row(
 
 row("A", "How far has shot selection shifted?", "Q14, from Q1",
     f"{pct(shots_now)} of shots in {now}, {moved(shots_now, shots_then)} {pct(shots_then)} in {then} "
-    f"and {moved(shots_now, shots_earlier)} {pct(shots_earlier)} in {earlier}.")
+    f"and {moved(shots_now, shots_earlier)} {pct(shots_earlier)} in {earlier}.",
+    f"the {now} share is higher than the {earlier} share.",
+    "it is the same or lower.")
 row("B", "Do the best three-point teams win more?", "Q14, from Q4, Q12",
     f"{pct(top)} for the top five by accuracy in {now} vs {pct(rest)} for the rest; "
-    f"the bottom five won {pct(bottom)}.")
+    f"the bottom five won {pct(bottom)}.",
+    "the top five won a higher share than all other teams and the bottom five won less than half.",
+    EITHER_FAILS)
 row("C", "Are games more lopsided?", "Q14, from Q7",
     f"{pct(big_now)} won by 20+ in {now}, {moved(big_now, big_then)} {pct(big_then)} in {then}; "
-    f"{pct(band_high)} where one team made 6+ more threes vs {pct(band_low)} for a gap of 0-2.")
+    f"{pct(band_high)} where one team made 6+ more threes vs {pct(band_low)} for a gap of 0-2.",
+    f"the share won by 20+ is higher in {now} than in {then} and higher in the 6-or-more "
+    "gap band than in the 0-to-2 band.",
+    EITHER_FAILS)
 row("D", "Is the playoff picture different?", "Q14, from Q10",
     f"{range_label}: the team with more threes won {pct(more_p)} of playoff games and "
     f"{pct(more_r)} of regular-season games, and threes were {pct(shots_p)} of playoff shots "
-    f"vs {pct(shots_r)} of regular-season shots.")
+    f"vs {pct(shots_r)} of regular-season shots.",
+    "the playoff share of shots is higher than the regular-season share and the team with more "
+    "threes won a higher share of playoff games than of regular-season games.",
+    EITHER_FAILS)
+
+# ---- the recommendation panel (question 16; AC-29, AC-30) ----------------------
+
+comparisons = load_comparisons()
+directions = metrics.comparison_directions(comparisons)
+lean = metrics.evidence_lean(directions)
+part = comparisons.set_index(["question", "part"])
+games_earlier = int(part.loc[("A", 1), "games"])
+bottom_half = "under half" if directions["B"] == "moving" or bottom < 0.5 else "not under half"
+toward_moving = sum(1 for way in directions.values() if way == "moving")
+periods = load_shorter_line().set_index("period")["value"]
+
+with st.container(border=True):
+    charts.headline("Recommendation: which way the evidence leans")
+    panel_row("A", "How far has shot selection shifted?",
+              f"{pct(shots_now)} of shots in {now} against {pct(shots_earlier)} in {earlier} "
+              f"(all games; {games_earlier:,} in {earlier})",
+              directions["A"])
+    panel_row("B", "Do the best teams win more?",
+              f"Top five {pct(top)} against all other teams {pct(rest)}; "
+              f"bottom five {pct(bottom)}, {bottom_half}",
+              directions["B"])
+    panel_row("C", "More lopsided?",
+              f"Won by 20+: {pct(big_now)} in {now} against {pct(big_then)} in {then}; "
+              f"{pct(band_high)} (gap of 6+) against {pct(band_low)} (gap of 0 to 2)",
+              directions["C"])
+    panel_row("D", "Different in the playoffs?",
+              f"Playoff share of shots {pct(shots_p)} against {pct(shots_r)}; "
+              f"team with more threes won {pct(more_p)} against {pct(more_r)}",
+              directions["D"])
+    st.markdown(f"**{LEANS[lean]}** {COUNT_WORDS[toward_moving]} of the comparisons "
+                f"point{'s' if toward_moving == 1 else ''} toward moving it. The decision is Aubrey's."
+                .replace("All four of the comparisons", "All four comparisons"))
+    st.caption(f"Background, not counted: the last time the line moved, {pct(periods['before'])} of shots "
+               f"were threes before the shorter line, {pct(periods['during'])} during it and "
+               f"{pct(periods['after'])} after. Playoffs for 1993-94, 1995-96 and 1999-00 are missing "
+               "from the data.")
+    st.caption("Fixed figures; nothing here changes with a filter. A tie counts toward leaving it.")
