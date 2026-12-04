@@ -87,7 +87,18 @@ LEANS = {
     "leaving": "The evidence leans toward leaving it.",
     "none": "The evidence shows no clear lean.",
 }
-COUNT_WORDS = {0: "None", 1: "One", 2: "Two", 3: "Three", 4: "All four"}
+HOW_MANY = {
+    0: "None of the four comparisons points",
+    1: "One of the four comparisons points",
+    2: "Two of the four comparisons point",
+    3: "Three of the four comparisons point",
+    4: "All four comparisons point",
+}
+
+
+def lean_sentence(lean: str, toward_moving: int) -> str:
+    """The panel's closing line: the lean in bold, how many point that way, whose decision it is."""
+    return f"**{LEANS[lean]}** {HOW_MANY[toward_moving]} toward moving it. The decision is Aubrey's."
 
 
 def panel_row(letter: str, question: str, figures: str, direction: str) -> None:
@@ -177,7 +188,8 @@ directions = metrics.comparison_directions(comparisons)
 lean = metrics.evidence_lean(directions)
 part = comparisons.set_index(["question", "part"])
 games_earlier = int(part.loc[("A", 1), "games"])
-bottom_half = "under half" if directions["B"] == "moving" or bottom < 0.5 else "not under half"
+# "Under half" as the screen writes it: 50.0% is a tie, not under.
+bottom_half = "under half" if bottom < 0.5 and pct(bottom) != pct(0.5) else "not under half"
 toward_moving = sum(1 for way in directions.values() if way == "moving")
 periods = load_shorter_line().set_index("period")["value"]
 
@@ -199,9 +211,7 @@ with st.container(border=True):
               f"Playoff share of shots {pct(shots_p)} against {pct(shots_r)}; "
               f"team with more threes won {pct(more_p)} against {pct(more_r)}",
               directions["D"])
-    st.markdown(f"**{LEANS[lean]}** {COUNT_WORDS[toward_moving]} of the comparisons "
-                f"point{'s' if toward_moving == 1 else ''} toward moving it. The decision is Aubrey's."
-                .replace("All four of the comparisons", "All four comparisons"))
+    st.markdown(lean_sentence(lean, toward_moving))
     st.caption(f"Background, not counted: the last time the line moved, {pct(periods['before'])} of shots "
                f"were threes before the shorter line, {pct(periods['during'])} during it and "
                f"{pct(periods['after'])} after. Playoffs for 1993-94, 1995-96 and 1999-00 are missing "
