@@ -12,7 +12,8 @@ from dashboard.seasons import MISSING_SEASON, SEASON_AXIS, season_label, with_em
 
 FIRST_SEASON, LAST_SEASON = 2013, 2022   # 2013-14 to 2022-23, the default range
 PLAYOFFS, REGULAR = "Playoffs", "Regular season"
-# Seasons whose playoff games are missing from the data (AC-31), plus 2012-13, which has no regular season.
+# Seasons whose playoff games are missing from the data (AC-31), as the spec names them.
+# 2012-13 (no regular season) is marked separately, with MISSING_SEASON.
 NO_PLAYOFF_SEASONS = [1993, 1995, 1999, 2001, 2005]
 MISSING_NOTE = (
     "Missing from the data: the playoff games of "
@@ -86,21 +87,23 @@ st.title("4. Whether the playoffs differ")
 charts.headline(
     f"Over {range_label} the team with more threes won {charts.fmt(more_p, 'percent')} of playoff games "
     f"and {charts.fmt(more_r, 'percent')} of regular-season games.",
-    "Compares playoff games with regular-season games. Share of shots = three-point attempts / all "
-    "field-goal attempts; accuracy = threes made / three-point attempts; lopsided = won by 20 or more "
-    "points. Games where both teams made the same number of threes are left out of the first comparison.",
+    f"Playoff games compared with regular-season games, {range_label} (tiles and bar charts). "
+    "Share of shots = three-point attempts / all field-goal attempts; accuracy = threes made / "
+    "three-point attempts; lopsided = won by 20 or more points. The win share of the team with more "
+    "threes leaves out games where both teams made the same number. The two season-by-season charts "
+    "show every season and ignore the range.",
 )
 
 charts.kpi_row(
     [
-        {"label": "Playoff 3-pt share of shots", "value": shots_p, "kind": "percent",
+        {"label": "Playoff three-point share", "value": shots_p, "kind": "percent",
          "delta": shots_p - shots_r, "versus": f"vs {charts.fmt(shots_r, 'percent')} regular season"},
-        {"label": "Playoff win share, team with more 3s", "value": more_p, "kind": "percent",
+        {"label": "Win share, team with more threes", "value": more_p, "kind": "percent",
          "delta": more_p - more_r, "versus": f"vs {charts.fmt(more_r, 'percent')} regular season"},
         {"label": "Playoff games won by 20+", "value": lop_p, "kind": "percent",
          "delta": lop_p - lop_r, "versus": f"vs {charts.fmt(lop_r, 'percent')} regular season"},
     ],
-    caption=f"{range_label}; the share of shots is pooled over every game in the range "
+    caption=f"Playoffs vs regular season, {range_label}; the share of shots is pooled over every game in the range "
             f"({int(shots.loc[PLAYOFFS, 'games']):,} playoff games, "
             f"{int(shots.loc[REGULAR, 'games']):,} regular-season games)",
 )
@@ -117,12 +120,12 @@ st.caption("These two charts show every season and do not follow the season rang
 
 for column, title, figure in zip(
     st.columns(2),
-    ("Win share of the team with more 3s", "Share of games won by 20+"),
+    ("Win share of the team with more threes", "Share of games won by 20+"),
     (more_threes, lopsided),
 ):
     bars = game_type_bars(figure)
     with column:
         st.markdown(f"#### {title}")
-        # Playoffs is the first bar and the highlighted one.
+        # The playoffs bar is highlighted by its label; ranked_bar sorts the bars largest first.
         charts.show(charts.ranked_bar(bars, "label", "value", kind="percent",
                                       highlight=bars["label"][0], top=2))
