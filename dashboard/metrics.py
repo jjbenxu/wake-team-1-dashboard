@@ -613,9 +613,7 @@ def comparison_directions(comparisons: pd.DataFrame) -> dict[str, str]:
     """
     holds = {}
     for row in comparisons.itertuples():
-        # Compared as the screen writes them (one decimal place), so two figures
-        # that read the same on screen are a tie.
-        value, against = round(float(row.value) * 100, 1), round(float(row.against) * 100, 1)
+        value, against = float(row.value), float(row.against)
         part_holds = value > against if row.rule == "higher" else value < against
         holds[row.question] = holds.get(row.question, True) and part_holds
     return {question: "moving" if held else "leaving" for question, held in holds.items()}

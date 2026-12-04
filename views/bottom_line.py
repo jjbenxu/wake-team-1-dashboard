@@ -87,18 +87,18 @@ LEANS = {
     "leaving": "The evidence leans toward leaving it.",
     "none": "The evidence shows no clear lean.",
 }
-HOW_MANY = {
-    0: "None of the four comparisons points",
-    1: "One of the four comparisons points",
-    2: "Two of the four comparisons point",
-    3: "Three of the four comparisons point",
-    4: "All four comparisons point",
-}
+HOW_MANY = {3: "Three of the four comparisons point", 4: "All four comparisons point"}
+SIDES = {"moving": "toward moving it", "leaving": "toward leaving it"}
 
 
-def lean_sentence(lean: str, toward_moving: int) -> str:
+def lean_sentence(lean: str, directions: dict[str, str]) -> str:
     """The panel's closing line: the lean in bold, how many point that way, whose decision it is."""
-    return f"**{LEANS[lean]}** {HOW_MANY[toward_moving]} toward moving it. The decision is Aubrey's."
+    if lean == "none":
+        count = "Two of the four comparisons point each way."
+    else:
+        agreeing = sum(1 for way in directions.values() if way == lean)
+        count = f"{HOW_MANY[agreeing]} {SIDES[lean]}."
+    return f"**{LEANS[lean]}** {count} The decision is Aubrey's."
 
 
 def panel_row(letter: str, question: str, figures: str, direction: str) -> None:
@@ -183,35 +183,43 @@ row("D", "Is the playoff picture different?", "Q14, from Q10",
 
 # ---- the recommendation panel (question 16; AC-29, AC-30) ----------------------
 
+# The panel prints the same figures that decide each direction: one frame for both.
 comparisons = load_comparisons()
 directions = metrics.comparison_directions(comparisons)
 lean = metrics.evidence_lean(directions)
 part = comparisons.set_index(["question", "part"])
-games_earlier = int(part.loc[("A", 1), "games"])
-# "Under half" as the screen writes it: 50.0% is a tie, not under.
-bottom_half = "under half" if bottom < 0.5 and pct(bottom) != pct(0.5) else "not under half"
-toward_moving = sum(1 for way in directions.values() if way == "moving")
+
+
+def compared(question: str, number: int) -> tuple[str, str]:
+    """One comparison part as written on screen: (the figure, what it is compared against)."""
+    return pct(part.loc[(question, number), "value"]), pct(part.loc[(question, number), "against"])
+
+
+(a_now, a_earlier), games_earlier = compared("A", 1), int(part.loc[("A", 1), "games"])
+(b_top, b_rest), (b_bottom, _) = compared("B", 1), compared("B", 2)
+(c_now, c_then), (c_high, c_low) = compared("C", 1), compared("C", 2)
+(d_shots_p, d_shots_r), (d_more_p, d_more_r) = compared("D", 1), compared("D", 2)
+bottom_half = "under half" if part.loc[("B", 2), "value"] < part.loc[("B", 2), "against"] else "not under half"
 periods = load_shorter_line().set_index("period")["value"]
 
 with st.container(border=True):
     charts.headline("Recommendation: which way the evidence leans")
     panel_row("A", "How far has shot selection shifted?",
-              f"{pct(shots_now)} of shots in {now} against {pct(shots_earlier)} in {earlier} "
+              f"{a_now} of shots in {now} against {a_earlier} in {earlier} "
               f"(all games; {games_earlier:,} in {earlier})",
               directions["A"])
     panel_row("B", "Do the best teams win more?",
-              f"Top five {pct(top)} against all other teams {pct(rest)}; "
-              f"bottom five {pct(bottom)}, {bottom_half}",
+              f"Top five {b_top} against all other teams {b_rest}; bottom five {b_bottom}, {bottom_half}",
               directions["B"])
     panel_row("C", "More lopsided?",
-              f"Won by 20+: {pct(big_now)} in {now} against {pct(big_then)} in {then}; "
-              f"{pct(band_high)} (gap of 6+) against {pct(band_low)} (gap of 0 to 2)",
+              f"Won by 20+: {c_now} in {now} against {c_then} in {then}; "
+              f"{c_high} (gap of 6+) against {c_low} (gap of 0 to 2)",
               directions["C"])
     panel_row("D", "Different in the playoffs?",
-              f"Playoff share of shots {pct(shots_p)} against {pct(shots_r)}; "
-              f"team with more threes won {pct(more_p)} against {pct(more_r)}",
+              f"Playoff share of shots {d_shots_p} against {d_shots_r}; "
+              f"team with more threes won {d_more_p} against {d_more_r}",
               directions["D"])
-    st.markdown(lean_sentence(lean, toward_moving))
+    st.markdown(lean_sentence(lean, directions))
     st.caption(f"Background, not counted: the last time the line moved, {pct(periods['before'])} of shots "
                f"were threes before the shorter line, {pct(periods['during'])} during it and "
                f"{pct(periods['after'])} after. Playoffs for 1993-94, 1995-96 and 1999-00 are missing "

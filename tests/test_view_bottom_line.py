@@ -24,6 +24,7 @@ import os
 import re
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -326,3 +327,41 @@ def test_ac30_panel_wording_no_cause_words_names_aubrey(page):
     found = CAUSE_WORDS.search(text)
     assert not found, f"the panel uses the word {found.group(0)!r}"
     assert re.search(r"decision is Aubrey['’]s", text), "the panel should say the decision is Aubrey's"
+
+
+# ---- the lean sentence for every outcome (added with approval, review of PR #49) ----
+
+def made_up_comparisons(moving):
+    """Comparison parts where only the questions in `moving` point toward moving the line back."""
+    rows = []
+    for question, parts in (("A", 1), ("B", 2), ("C", 2), ("D", 2)):
+        for number in range(1, parts + 1):
+            lower = (question, number) == ("B", 2)
+            holds = question in moving
+            value, against = (0.40, 0.50) if lower == holds else (0.60, 0.50)
+            rows.append((question, number, value, against, "lower" if lower else "higher",
+                         1000.0 if question == "A" else float("nan")))
+    return pd.DataFrame(rows, columns=["question", "part", "value", "against", "rule", "games"])
+
+
+@pytest.mark.parametrize("moving, lean, count", [
+    ("ABCD", "the evidence leans toward moving the line back", "all four comparisons point toward moving it"),
+    ("ABC", "the evidence leans toward moving the line back", "three of the four comparisons point toward moving it"),
+    ("AB", "the evidence shows no clear lean", "two of the four comparisons point each way"),
+    ("A", "the evidence leans toward leaving it", "three of the four comparisons point toward leaving it"),
+    ("", "the evidence leans toward leaving it", "all four comparisons point toward leaving it"),
+])
+def test_ac29_lean_sentence_for_each_outcome(engine, monkeypatch, moving, lean, count):
+    """Whatever the four comparisons say, the panel labels each row and states the lean the spec's way."""
+    import streamlit as st
+    from dashboard import metrics
+
+    monkeypatch.setattr(metrics, "evidence_comparisons", lambda engine: made_up_comparisons(moving))
+    st.cache_data.clear()   # the page keeps the real figures for ten minutes
+    try:
+        rows = words(panel_on(run_bottom_line()), "markdown").lower()
+    finally:
+        st.cache_data.clear()
+    assert (rows.count(MOVING), rows.count(LEAVING)) == (len(moving), 4 - len(moving)), rows
+    assert lean in rows and count in rows, rows
+    assert "decision is aubrey" in rows
