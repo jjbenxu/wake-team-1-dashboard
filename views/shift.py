@@ -15,37 +15,23 @@ PERIOD_LABELS = {"before": "Before the shorter line", "during": "During the shor
                  "after": "After the shorter line"}
 
 
-# Cached for ten minutes: every viewer shares one answer.
-@st.cache_data(ttl=600)
-def load_share_of_shots() -> pd.DataFrame:
-    return metrics.league_share_of_shots(db.get_engine())
+# Cached for ten minutes: every viewer shares one answer. Each figure is
+# one function in dashboard/metrics.py, picked from this fixed list.
+FIGURES = {
+    "shots": metrics.league_share_of_shots,
+    "attempts": metrics.league_attempts_per_game,
+    "accuracy": metrics.league_accuracy,
+    "points": metrics.league_share_of_points,
+    "periods": metrics.shorter_line_periods,
+}
 
 
 @st.cache_data(ttl=600)
-def load_attempts() -> pd.DataFrame:
-    return metrics.league_attempts_per_game(db.get_engine())
+def load(figure: str) -> pd.DataFrame:
+    return FIGURES[figure](db.get_engine())
 
 
-@st.cache_data(ttl=600)
-def load_accuracy() -> pd.DataFrame:
-    return metrics.league_accuracy(db.get_engine())
-
-
-@st.cache_data(ttl=600)
-def load_share_of_points() -> pd.DataFrame:
-    return metrics.league_share_of_points(db.get_engine())
-
-
-@st.cache_data(ttl=600)
-def load_periods() -> pd.DataFrame:
-    return metrics.shorter_line_periods(db.get_engine())
-
-
-share_of_shots = load_share_of_shots()
-attempts = load_attempts()
-accuracy = load_accuracy()
-share_of_points = load_share_of_points()
-periods = load_periods()
+share_of_shots, attempts, accuracy, share_of_points, periods = (load(name) for name in FIGURES)
 
 
 def ends(data: pd.DataFrame) -> tuple[float, float]:
