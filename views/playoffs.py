@@ -115,12 +115,14 @@ for measure, title in (("share_of_shots", "Three-point share of shots: playoffs 
     ))
 st.caption("These two charts show every season and do not follow the season range.")
 
-left, right = st.columns(2)
-with left:
-    st.markdown("#### Win share of the team with more 3s")
-    charts.show(charts.ranked_bar(game_type_bars(more_threes), "label", "value", kind="percent",
-                                  highlight=game_type_bars(more_threes)["label"][0], top=2))
-with right:
-    st.markdown("#### Share of games won by 20+")
-    charts.show(charts.ranked_bar(game_type_bars(lopsided), "label", "value", kind="percent",
-                                  highlight=game_type_bars(lopsided)["label"][0], top=2))
+for column, title, figure in zip(
+    st.columns(2),
+    ("Win share of the team with more 3s", "Share of games won by 20+"),
+    (more_threes, lopsided),
+):
+    bars = game_type_bars(figure)
+    with column:
+        st.markdown(f"#### {title}")
+        # Playoffs is the first bar and the highlighted one.
+        charts.show(charts.ranked_bar(bars, "label", "value", kind="percent",
+                                      highlight=bars["label"][0], top=2))
