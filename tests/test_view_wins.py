@@ -339,3 +339,108 @@ def test_chart_end_labels_on_the_page_do_not_overlap(page):
                       and a.get("yref") != "paper")
         span = max(max(_numbers(t["y"])) for t in spec["data"]) - min(min(_numbers(t["y"])) for t in spec["data"])
         assert all(b - a >= 0.07 * span - 1e-9 for a, b in zip(ends, ends[1:])), ends
+
+
+# ---- Issue #23: the Season filter (AC-9, AC-10) ----------------------------
+#
+# design.md: a Season select box in the sidebar, 37 seasons, default 2022-23,
+# 2012-13 not offered. It moves the tiles and the four tables only; the
+# season-by-season charts never move. Each test opens its own copy of the page,
+# so a picked season never leaks into the tests above.
+
+# Every season that has a regular season, from 1985-86 on, straight from the games.
+INDEPENDENT_SEASONS = """
+SELECT DISTINCT RIGHT(season_id, 4)::int AS season
+FROM game
+WHERE season_type = 'Regular Season' AND RIGHT(season_id, 4)::int BETWEEN 1985 AND 2022
+ORDER BY 1
+"""
+
+
+def season_text(start):
+    """A season as the screen writes it: 2015 -> '2015-16'."""
+    return f"{start}-{(start + 1) % 100:02d}"
+
+
+def season_filter(app):
+    found = app.sidebar.selectbox
+    assert len(found) == 1 and found[0].label == "Season", (
+        "section 2 should have one 'Season' select box in the sidebar (Issue #23)")
+    return found[0]
+
+
+def open_and_pick(start=None):
+    """A fresh section 2 page, with this season picked in the filter (None: leave the default)."""
+    import os
+
+    here = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        app = AppTest.from_file(str(ROOT / "views" / "wins.py"), default_timeout=60).run()
+        if start is not None:
+            box = season_filter(app)
+            box.select_index(list(box.options).index(season_text(start))).run()
+    finally:
+        os.chdir(here)
+    assert not app.exception, app.exception
+    return app
+
+
+def test_ac9_pick_2015_changes_tables_only(engine):
+    before = open_and_pick()
+    after = open_and_pick(2015)
+    # AC-9: the Golden State Warriors lead both lists, with 73 of 82 won
+    tables = tables_on(after)
+    assert rows_of(tables[TABLE_ORDER.index(("accuracy", "top"))])[0] == (
+        "Golden State Warriors", "41.6%", 73, 82)
+    assert rows_of(tables[TABLE_ORDER.index(("attempts", "top"))])[0] == (
+        "Golden State Warriors", "31.6", 73, 82)
+    # The tiles and the labels above them and the tables follow the season too.
+    assert [t.value for t in tiles_on(after)] == ["68.8%", "63.7%", "45.9%", "64.0%"]
+    labels = " ".join(str(e.value) for e in list(after.markdown) + list(after.caption))
+    assert "Win share in 2015-16" in labels
+    assert "The teams behind the lines, 2015-16" in labels
+    # AC-9: the season-by-season figures of AC-6, AC-7 and AC-11 do not change.
+    assert charts_on(after) == charts_on(before)
+    # The filter moves the tiles and tables only (Issue #23): the headline stays.
+    assert after.subheader[0].value == before.subheader[0].value
+
+
+def test_ac9_picked_season_reconciles_to_the_games(engine, team_seasons):
+    """Every tile and table figure for 2015-16 equals an independent SQL answer."""
+    app = open_and_pick(2015)
+    tables = tables_on(app)
+    for key in TABLE_ORDER:
+        measure, end = key
+        ranking = independent_ranking(engine, 2015, measure)
+        five = ranking[:5] if end == "top" else ranking[::-1][:5]
+        expected = [(name, written(measure, value), won, played)
+                    for _, name, value, won, played in five]
+        assert rows_of(tables[TABLE_ORDER.index(key)]) == expected, key
+
+    def share(measure, group):
+        won, played = independent_groups(team_seasons, measure, group, "won", "played")[2015]
+        return won / played
+
+    threes = read_sql(engine, INDEPENDENT_MORE_THREES).set_index("season")["value"].astype(float)
+    wanted = [  # (tile figure, what the tile compares it against)
+        (share("accuracy", "top"), share("accuracy", "rest")),
+        (share("attempts", "top"), share("attempts", "rest")),
+        (share("accuracy", "bottom"), share("accuracy", "rest")),
+        (threes[2015], threes[1985]),
+    ]
+    for tile, (value, against) in zip(tiles_on(app), wanted):
+        assert tile.value == f"{value * 100:.1f}%", tile.label
+        assert tile.delta.startswith(f"{(value - against) * 100:+.1f} pts"), tile.label
+        assert f"{against * 100:.1f}%" in tile.delta, tile.label
+
+
+def test_ac10_filter_offers_37_seasons_no_2012(engine):
+    box = season_filter(open_and_pick())
+    offered = list(box.options)
+    assert len(offered) == 37
+    assert "2012-13" not in offered
+    independent = read_sql(engine, INDEPENDENT_SEASONS)["season"]
+    assert sorted(offered) == sorted(season_text(int(s)) for s in independent)
+    # Default 2022-23 (design.md).
+    assert offered[box.index] == "2022-23"
