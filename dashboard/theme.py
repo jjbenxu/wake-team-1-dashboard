@@ -20,6 +20,10 @@ TAN = "#D9BF93"
 TEXT = "#E9EEF5"
 MUTED = "#AEB9C9"
 
+# Motion, kept light: the intro is under a second, the page fade is short.
+INTRO_SECONDS = 0.9
+FADE_SECONDS = 0.45
+
 # A faint glow behind each page. Color here is decoration only.
 TINTS = {
     "cover": "255,122,31",
@@ -89,11 +93,20 @@ h1 { font-weight: 800 !important; }
   border-radius: 14px; padding: 16px 18px; backdrop-filter: blur(8px);
   box-shadow: 0 6px 20px rgba(0,0,0,0.25); transition: transform .18s ease, border-color .18s ease;
 }
-[class*="st-key-card-claim"] { height: 100%; }
+[data-testid="stColumn"]:has([class*="st-key-card-claim"]) > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] { flex: 1 1 auto; }
+[class*="st-key-card-claim"] { flex: 1 1 auto; }
 [class*="st-key-card-"]:hover { transform: translateY(-2px); border-color: rgba(217,191,147,0.45); }
 .claim-name { color: var(--tan); font: 600 0.82rem 'Inter', sans-serif; letter-spacing: 0.04em; text-transform: uppercase; min-height: 2.6em; }
 .claim-figure { color: var(--ember); font: 800 2.8rem 'Archivo', 'Inter', sans-serif; line-height: 1.1; margin: 4px 0 6px; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@keyframes fade-__PAGE__ { from { opacity: 0; } to { opacity: 1; } }
+[data-testid="stMainBlockContainer"] { animation: fade-__PAGE__ __FADE__s ease-out both; }
+.intro-overlay { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; background: var(--navy); pointer-events: none; animation: intro-out __INTRO__s ease-in forwards; }
+.intro-ball { position: relative; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 35% 30%, #FFA55C, #FF7A1F 55%, #C4540C); box-shadow: 0 10px 30px rgba(255,122,31,0.35); animation: intro-drop __BALL__s cubic-bezier(.3,.7,.4,1) both; }
+.intro-ball::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #5A2406; opacity: 0.7; }
+.intro-ball::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 3px; margin-top: -1.5px; background: #5A2406; opacity: 0.7; }
+@keyframes intro-drop { 0% { transform: translateY(-38vh); } 60% { transform: translateY(0); } 78% { transform: translateY(-12vh); } 100% { transform: translateY(0); } }
+@keyframes intro-out { 0%, 70% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .intro-overlay { display: none !important; } }
 """
 
 
@@ -103,10 +116,20 @@ def _flat(css: str) -> str:
 
 
 def apply(page: str, eyebrow: str = "") -> None:
-    """Style this page. `page` picks the background tint; `eyebrow` is the small section pill."""
+    """Style this page. `page` picks the background tint; `eyebrow` is the small section pill.
+
+    The first call in a visit also plays the short basketball intro (once per
+    session; a later page or filter change does not repeat it).
+    """
     css = _CSS
     for key, value in {"NAVY": NAVY, "CARD": CARD, "EMBER": EMBER, "TAN": TAN, "TEXT": TEXT,
-                       "MUTED": MUTED, "TINT": TINTS.get(page, TINTS["cover"])}.items():
+                       "MUTED": MUTED, "TINT": TINTS.get(page, TINTS["cover"]),
+                       "PAGE": page.replace("_", "-"), "FADE": str(FADE_SECONDS),
+                       "INTRO": str(INTRO_SECONDS), "BALL": f"{INTRO_SECONDS * 0.7:.2f}"}.items():
         css = css.replace(f"__{key}__", value)
     pill = f'<div class="eyebrow">{html.escape(eyebrow)}</div>' if eyebrow else ""
-    st.html(f"<style>{_flat(css)}</style>{pill}")
+    intro = ""
+    if not st.session_state.get("intro_played"):
+        st.session_state["intro_played"] = True
+        intro = '<div class="intro-overlay"><div class="intro-ball"></div></div>'
+    st.html(f"<style>{_flat(css)}</style>{intro}{pill}")
