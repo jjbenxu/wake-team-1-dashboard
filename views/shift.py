@@ -72,16 +72,16 @@ charts.kpi_row(
 )
 
 for title, data, kind in (
-    ("Q1  Three-point share of shots", share_of_shots, "percent"),
-    ("Q1  Three-point attempts per team per game", attempts, "decimal"),
-    ("Q2  Three-point accuracy", accuracy, "percent"),
-    ("Q2  Share of points from three-pointers", share_of_points, "percent"),
+    ("Three-point share of shots", share_of_shots, "percent"),
+    ("Three-point attempts per team per game", attempts, "decimal"),
+    ("Three-point accuracy", accuracy, "percent"),
+    ("Share of points from three-pointers", share_of_points, "percent"),
 ):
     st.markdown(f"#### {title}")
     by_season = with_empty_2012(data[["season", "value"]], [])
     charts.show(charts.trend_line(by_season, "season", "value", kind=kind, **SEASON_AXIS))
 
-st.markdown("#### Q3  Three-point share of shots before, during and after the shorter line")
+st.markdown("#### Three-point share of shots before, during and after the shorter line")
 bars = periods.copy()
 bars["label"] = [
     f"{PERIOD_LABELS[p]} ({season_label(a)} to {season_label(b)})"
