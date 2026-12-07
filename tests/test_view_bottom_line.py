@@ -365,3 +365,26 @@ def test_ac29_lean_sentence_for_each_outcome(engine, monkeypatch, moving, lean, 
     assert (rows.count(MOVING), rows.count(LEAVING)) == (len(moving), 4 - len(moving)), rows
     assert lean in rows and count in rows, rows
     assert "decision is aubrey" in rows
+
+
+# ---- Issue #23: the bottom line ignores the filters (AC-25) ----------------
+
+def shown(app):
+    """Every figure and sentence on the page: headline, tiles, rows and panel."""
+    tiles = [(m.label, m.value, m.delta) for m in app.metric]
+    text = [str(getattr(e, "value", "")) for e in in_order(app.main) if e.type != "metric"]
+    return tiles, text
+
+
+def test_ac25_bottom_line_fixed(page):
+    """Change the season filter and the season range: no figure on the bottom line changes."""
+    from test_view_wins import open_and_pick
+
+    # The reader really changes the season filter on section 2 ...
+    wins = open_and_pick(2015)
+    picked = wins.session_state["season"]
+    # ... and arrives on the bottom line with that season and another range set.
+    after = run_bottom_line({"season": picked, "first_season": 1985, "last_season": 1994})
+    assert shown(after) == shown(page)
+    for kind in INPUTS:
+        assert len(getattr(after, kind)) == 0, f"the bottom line has a {kind}; its figures are fixed"
