@@ -28,12 +28,14 @@ note that replaces the playoff figure on screen belongs to the filter task
 import json
 import math
 import os
+import re
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from dashboard.metrics import read_sql, share_of_shots_by_type
+from dashboard.seasons import season_label
 from test_metrics_playoffs import BY_SEASON_AND_TYPE, DEFAULT_RANGE, NO_PLAYOFFS, RANGE_BY_TYPE, SEASONS
 from test_view_wins import _numbers, pick, points, read_chart
 
@@ -223,3 +225,132 @@ def test_ac31_section4_missing_playoff_seasons_marked(page):
         assert "missing" in note and "playoff" in note
         for label in ("1993-94", "1995-96", "1999-00", "2001-02", "2005-06", "2012-13"):
             assert label in note, f"{label} is not named as missing"
+
+
+# ---- Issue #24: the season range filter (AC-17, AC-18, AC-21) --------------
+#
+# How the tests find the filter (so the build draws it this way): two
+# `st.selectbox` in the sidebar, the first for the first season and the second
+# for the last season, each offering season names ("1985-86"), oldest first,
+# and starting at 2013-14 and 2022-23. They move the three tiles and the two
+# bar charts; the two season-by-season charts never move. When the range has
+# no playoff games, the playoff figures give way to a short note drawn with
+# `charts.nothing_to_show` (an `st.info`): no playoff bar, no zero, no error.
+
+SEASON_NAME = re.compile(r"^\d{4}-\d{2}$")
+OTHER_INPUTS = ["select_slider", "slider", "multiselect", "radio", "number_input", "text_input",
+                "text_area", "date_input", "checkbox", "toggle", "button"]
+
+
+def range_boxes(app):
+    """The two season select boxes in the sidebar: (first season, last season)."""
+    boxes = app.sidebar.selectbox
+    assert len(boxes) == 2, (
+        f"section 4 has {len(boxes)} select boxes in the sidebar; design.md draws two, "
+        "first season and last season (Issue #24)")
+    return boxes[0], boxes[1]
+
+
+def chosen(box):
+    """The season name a select box shows, e.g. '2013-14'."""
+    return box.options[box.index]
+
+
+def page_with_range(first, last):
+    """Section 4 after the reader picks a first and a last season (years the seasons started)."""
+    here = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        app = AppTest.from_file(str(ROOT / "views" / "playoffs.py"), default_timeout=60).run()
+        assert not app.exception, app.exception
+        for box, season in zip(range_boxes(app), (first, last)):
+            name = season_label(season)
+            assert name in box.options, f"the season range does not offer {name}"
+            box.select_index(box.options.index(name))
+        app.run()
+    finally:
+        os.chdir(here)
+    return app
+
+
+def test_ac17_range_1985_to_1994_reconciles(engine):
+    """1985-86 to 1994-95: 50.2% against 51.6%, and 12.8% of 643 against 15.2% of 10,496 games."""
+    app = page_with_range(1985, 1994)
+    assert not app.exception, app.exception
+    wanted = read_sql(engine, RANGE_BY_TYPE, {"first": 1985, "last": 1994}).set_index("season_type")
+    play, regular = wanted.loc["Playoffs"], wanted.loc["Regular Season"]
+    # The independent answers are the values AC-17 names.
+    assert (points(play["more_threes"]), points(regular["more_threes"])) == (50.2, 51.6)
+    assert (points(play["lopsided"]), points(regular["lopsided"])) == (12.8, 15.2)
+    assert (int(play["games"]), int(regular["games"])) == (643, 10496)
+
+    # The two bar charts show the range's figures, with the game counts on the lopsided bars.
+    for chart, column in ((MORE_THREES_CHART, "more_threes"), (LOPSIDED_CHART, "lopsided")):
+        drawn_bars = bars(app, chart)
+        (play_label, play_value), (regular_label, regular_value) = bar(drawn_bars, "playoff"), bar(drawn_bars, "regular")
+        assert play_value == pytest.approx(float(play[column]), rel=1e-9), column
+        assert regular_value == pytest.approx(float(regular[column]), rel=1e-9), column
+    assert "643" in play_label and "10,496" in regular_label
+
+    # The three tiles follow the range too: pooled share of shots, more threes, lopsided.
+    tiles = tiles_on(app)
+    for tile, column in zip(tiles, ("share_of_shots", "more_threes", "lopsided")):
+        assert tile.value == f"{float(play[column]) * 100:.1f}%", (tile.label, tile.value)
+        assert f"{float(regular[column]) * 100:.1f}%" in tile.delta, (tile.label, tile.delta)
+    assert (tiles[1].value, tiles[2].value) == ("50.2%", "12.8%")
+
+    # The headline names the range and its figures.
+    headline = " ".join(e.value for e in app.subheader)
+    for piece in ("1985-86", "1994-95", "50.2%", "51.6%"):
+        assert piece in headline, (piece, headline)
+
+
+def test_ac17_range_changes_bars_not_lines(page):
+    """The range moves the tiles and the bar charts; the season-by-season lines stay as they were."""
+    first, last = range_boxes(page)
+    assert (chosen(first), chosen(last)) == ("2013-14", "2022-23"), "the range starts at 2013-14 to 2022-23"
+    moved = page_with_range(1985, 1994)
+    assert not moved.exception, moved.exception
+
+    for chart in (SHARE_CHART, ACCURACY_CHART):   # the figures of AC-14 do not change
+        assert season_lines(moved, chart) == season_lines(page, chart), f"chart {chart + 1} moved with the range"
+    for chart in (MORE_THREES_CHART, LOPSIDED_CHART):
+        assert bars(moved, chart) != bars(page, chart), f"chart {chart + 1} did not follow the range"
+    before, after = [t.value for t in tiles_on(page)], [t.value for t in tiles_on(moved)]
+    assert all(a != b for a, b in zip(after, before)), (before, after)
+
+
+def test_ac18_no_playoffs_shows_note(page):
+    """1993-94 only, a season with no playoff games: a short note, no error, no zero."""
+    app = page_with_range(1993, 1993)
+    assert not app.exception, app.exception
+    assert len(app.info) >= 1, "expected the nothing-to-show note (charts.nothing_to_show) for the playoff figures"
+
+    # No playoff figure anywhere: no tile reads zero or 'nan', and no chart draws a playoff bar.
+    text = whole_page_text(app) + "\n" + "\n".join(e.value for e in app.info)
+    for wrong in ("0.0%", "nan", "NaN"):
+        assert wrong not in text, f"the page shows {wrong!r} where there are no playoff games"
+    drawn_charts = app.get("plotly_chart")
+    assert len(drawn_charts) >= 2, "the two season-by-season charts stay on screen"
+    for chart in drawn_charts[2:]:
+        labels = [str(label) for trace in json.loads(chart.proto.spec)["data"] for label in trace.get("y", [])]
+        assert not [label for label in labels if label.lower().startswith("playoff")], labels
+
+    # The season-by-season charts are untouched (same lines, same notes, same dotted marks).
+    for number in (SHARE_CHART, ACCURACY_CHART):
+        lines, notes = read_chart(drawn_charts[number])
+        assert (lines, notes) == season_lines(page, number)[:2]
+
+
+def test_ac21_only_two_filters_no_text_input(page):
+    """Section 4's only inputs are the two season select boxes, each a fixed list of seasons."""
+    first, last = range_boxes(page)
+    assert len(page.selectbox) == 2, "the only select boxes on section 4 are the two in the sidebar"
+    for kind in OTHER_INPUTS:
+        assert len(getattr(page, kind)) == 0, f"section 4 has a {kind}; the only inputs are the two season filters"
+    for box in (first, last):
+        options = list(box.options)
+        assert options and all(SEASON_NAME.match(name) for name in options), options
+        assert options == sorted(options), "seasons are listed oldest first"
+        assert options[0] == "1985-86" and options[-1] == "2022-23", (options[0], options[-1])
+    assert list(first.options) == list(last.options)
