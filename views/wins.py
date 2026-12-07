@@ -1,8 +1,8 @@
 """2. Whether three-point shooting wins: drawn in design.md (Issue #19).
 
-Headline, four number tiles, and three season-by-season charts. The season
-is fixed at 2022-23 for now (the Season filter and the four team tables
-belong to another Issue).
+Headline, four number tiles, three season-by-season charts and four team
+tables. The Season select box in the sidebar (Issue #23) moves the tiles and
+the four tables only; the headline and the season-by-season charts never move.
 """
 
 import pandas as pd
@@ -11,7 +11,7 @@ import streamlit as st
 from dashboard import charts, db, metrics
 from dashboard.seasons import SEASON_AXIS, season_label, with_empty_2012
 
-SEASON = 2022          # 2022-23, the season the tiles and headline describe
+SEASON = 2022          # 2022-23, the season the headline describes and the filter starts on
 FIRST_SEASON = 1985    # 1985-86, the comparison for the more-threes tile
 GROUP_NAMES = {"top": "Top five", "rest": "All other teams", "bottom": "Bottom five"}
 
@@ -34,7 +34,7 @@ def load_teams(season: int, measure: str, end: str) -> pd.DataFrame:
     return ranked(db.get_engine(), season, measure)
 
 
-def share(groups: pd.DataFrame, measure: str, group: str, season: int = SEASON) -> float:
+def share(groups: pd.DataFrame, measure: str, group: str, season: int) -> float:
     row = groups[(groups["measure"] == measure) & (groups["team_group"] == group)
                  & (groups["season"] == season)]
     return float(row["value"].iloc[0])
@@ -43,17 +43,27 @@ def share(groups: pd.DataFrame, measure: str, group: str, season: int = SEASON) 
 groups = load_groups()
 more_threes = load_more_threes()
 
-top_acc, rest_acc = share(groups, "accuracy", "top"), share(groups, "accuracy", "rest")
-top_att, rest_att = share(groups, "attempts", "top"), share(groups, "attempts", "rest")
-bottom_acc = share(groups, "accuracy", "bottom")
-threes_now = float(more_threes.loc[more_threes["season"] == SEASON, "value"].iloc[0])
+# The Season filter: a fixed list in the sidebar, no typing. It offers every
+# season that has figures (so 2012-13, with no regular season, is not offered).
+seasons = sorted(int(s) for s in groups["season"].unique())
+season = st.sidebar.selectbox(
+    "Season", seasons, index=seasons.index(SEASON), format_func=season_label, key="season",
+)
+
+# The headline is fixed on 2022-23; the tiles follow the picked season.
+headline_top, headline_rest = (share(groups, "accuracy", g, SEASON) for g in ("top", "rest"))
+top_acc, rest_acc = share(groups, "accuracy", "top", season), share(groups, "accuracy", "rest", season)
+top_att, rest_att = share(groups, "attempts", "top", season), share(groups, "attempts", "rest", season)
+bottom_acc = share(groups, "accuracy", "bottom", season)
+threes_now = float(more_threes.loc[more_threes["season"] == season, "value"].iloc[0])
 threes_then = float(more_threes.loc[more_threes["season"] == FIRST_SEASON, "value"].iloc[0])
-season_text = season_label(SEASON)
+season_text = season_label(season)
 
 st.title("2. Whether three-point shooting wins")
 charts.headline(
-    f"In {season_text} the top five three-point teams won {charts.fmt(top_acc, 'percent')} of games, "
-    f"all other teams {charts.fmt(rest_acc, 'percent')}.",
+    f"In {season_label(SEASON)} the top five three-point teams won "
+    f"{charts.fmt(headline_top, 'percent')} of games, "
+    f"all other teams {charts.fmt(headline_rest, 'percent')}.",
     "Win share = games won / games played, regular season, teams pooled by group. "
     "Top and bottom five are ranked each season on three-point accuracy or attempts per game. "
     "\"All other teams\" means every team outside the top five, the bottom five included.",
@@ -98,7 +108,7 @@ for end in ("top", "bottom"):
     for column, (measure, label, kind) in zip(st.columns(2), TEAM_TABLE_MEASURES):
         with column:
             st.markdown(f"**{end.capitalize()} five by {label}**")
-            charts.team_table(load_teams(SEASON, measure, end), kind)
+            charts.team_table(load_teams(season, measure, end), kind)
 
 st.markdown("#### Win share of the team that made more three-pointers")
 trend = with_empty_2012(more_threes, [])  # one line, so no group columns
