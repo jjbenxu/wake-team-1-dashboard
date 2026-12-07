@@ -6,7 +6,7 @@ Headline, four number tiles and five charts. No filters: all 37 seasons show.
 import pandas as pd
 import streamlit as st
 
-from dashboard import charts, db, metrics
+from dashboard import charts, db, metrics, theme
 from dashboard.seasons import SEASON_AXIS, season_label, with_empty_2012
 
 NOW = 2022             # 2022-23, the season the tiles and headline describe
@@ -45,6 +45,7 @@ attempts_then, attempts_now = ends(attempts)
 accuracy_then, accuracy_now = ends(accuracy)
 points_then, points_now = ends(share_of_points)
 
+theme.apply("shift", "Question 01 · Shift")
 st.title("1. How far the shift has gone")
 charts.headline(
     f"Three-pointers went from {charts.fmt(shots_then, 'percent')} to "

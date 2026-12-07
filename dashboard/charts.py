@@ -23,10 +23,13 @@ import streamlit as st
 # The accent marks what the headline is about; everything else is neutral.
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
-ACCENT = "#1F5FA8"
+ACCENT = "#FF7A1F"    # ember orange: three-pointers, on every chart
 NEUTRAL = "#B4BAC1"
-NEGATIVE = "#B23B3B"
-TEXT = "#1F2933"
+NEGATIVE = "#FF6B6B"
+TEXT = "#E9EEF5"
+TAN = "#D9BF93"       # hardwood tan: highlights
+MUTED = "#AEB9C9"     # small gray text on cards
+GRID = "rgba(255,255,255,0.10)"
 
 # One height for every season-by-season line chart, so about two fit on a laptop screen.
 LINE_CHART_HEIGHT = 300
@@ -72,10 +75,10 @@ def _tile_style(lines: int) -> str:
 [data-testid="stMetricLabel"] {{ min-height: {1.6 * lines:.1f}em; }}
 [data-testid="stMetricDelta"] {{
   background: transparent !important; padding: 0 !important;
-  color: #6B7280 !important; font-size: 0.85rem !important;
+  color: #AEB9C9 !important; font-size: 0.85rem !important;
   height: auto !important; line-height: 1.35 !important;
 }}
-[data-testid="stMetricDelta"] * {{ color: #6B7280 !important; }}
+[data-testid="stMetricDelta"] * {{ color: #AEB9C9 !important; }}
 </style>"""
 
 
@@ -264,7 +267,7 @@ def trend_line(
     )
     fig.update_traces(connectgaps=False)
     fig.update_xaxes(title=None, showgrid=False)
-    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor=GRID)
     _mark(fig, shade, missing)
     top = 34 if shade else 10
     if reference:
@@ -298,7 +301,7 @@ def compare_lines(
     focus = highlight if highlight is not None else data.iloc[0][group]
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = go.Figure()
-    grays = ["#7B838C", NEUTRAL]
+    grays = ["#9AA6B6", NEUTRAL]
     ends = []  # (name, is the highlighted line, last x, last value)
     for name, part in data.groupby(group, sort=False):
         is_focus = name == focus
@@ -321,7 +324,7 @@ def compare_lines(
             font={"color": ACCENT if is_focus else TEXT, "size": 13},
         )
     fig.update_xaxes(title=None, showgrid=False)
-    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor=GRID)
     _mark(fig, shade, missing, missing_note)
     fig = _house(fig, height=LINE_CHART_HEIGHT)
     fig.update_layout(margin={"l": 0, "r": 190, "t": 34 if shade else 10,
@@ -359,9 +362,11 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
     fig.update_layout(
         height=height,
         margin={"l": 0, "r": 60, "t": 10, "b": 0},
-        plot_bgcolor="white",
-        paper_bgcolor="white",
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
         font={"color": TEXT, "size": 14},
         showlegend=False,
     )
+    fig.update_xaxes(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID, tickfont={"color": TEXT})
+    fig.update_yaxes(gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID, tickfont={"color": TEXT})
     return fig

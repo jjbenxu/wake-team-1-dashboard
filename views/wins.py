@@ -8,7 +8,7 @@ the four tables only; the headline and the season-by-season charts never move.
 import pandas as pd
 import streamlit as st
 
-from dashboard import charts, db, metrics
+from dashboard import charts, db, metrics, theme
 from dashboard.seasons import SEASON_AXIS, season_label, with_empty_2012
 
 SEASON = 2022          # 2022-23, the season the headline describes and the filter starts on
@@ -59,6 +59,7 @@ threes_now = float(more_threes.loc[more_threes["season"] == season, "value"].ilo
 threes_then = float(more_threes.loc[more_threes["season"] == FIRST_SEASON, "value"].iloc[0])
 season_text = season_label(season)
 
+theme.apply("wins", "Question 02 · Winning")
 st.title("2. Whether three-point shooting wins")
 charts.headline(
     f"In {season_label(SEASON)} the top five three-point teams won "
