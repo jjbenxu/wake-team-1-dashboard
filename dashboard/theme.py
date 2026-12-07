@@ -73,6 +73,26 @@ h1 { font-weight: 800 !important; }
   background: rgba(255,122,31,0.16); border: 1px solid var(--ember); color: var(--ember);
   font: 600 0.78rem 'Inter', sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
 }
+[data-testid="stPageLink-NavLink"] {
+  border-radius: 999px !important; padding: 6px 14px !important;
+  border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05);
+}
+[data-testid="stPageLink-NavLink"]:hover { border-color: var(--ember); background: rgba(255,122,31,0.12); }
+[data-testid="stPageLink-NavLink"] p { color: var(--text); font-weight: 500; }
+.scope-note {
+  margin: 8px 0 14px; padding: 10px 14px; border-radius: 10px; color: var(--tan);
+  background: rgba(217,191,147,0.09); border: 1px solid rgba(217,191,147,0.35);
+  border-left: 4px solid var(--ember); font-size: 0.95rem;
+}
+[class*="st-key-card-"] {
+  background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.11);
+  border-radius: 14px; padding: 16px 18px; backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25); transition: transform .18s ease, border-color .18s ease;
+}
+[class*="st-key-card-claim"] { height: 100%; }
+[class*="st-key-card-"]:hover { transform: translateY(-2px); border-color: rgba(217,191,147,0.45); }
+.claim-name { color: var(--tan); font: 600 0.82rem 'Inter', sans-serif; letter-spacing: 0.04em; text-transform: uppercase; min-height: 2.6em; }
+.claim-figure { color: var(--ember); font: 800 2.8rem 'Archivo', 'Inter', sans-serif; line-height: 1.1; margin: 4px 0 6px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 """
 

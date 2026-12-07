@@ -1,21 +1,26 @@
 """The cover: the first screen in the menu (Make it yours; design.md "Cover").
 
-The database's name, the scope note, links to every section, the stakeholder
-brief word for word (read from briefs/), and a half-court drawing: the current
-three-point line solid, a deeper line dashed. The drawing is an illustration
-only. The data records whether a shot was a three, not its distance, so how
-far the line would move is not something the dashboard can show.
+The database's name, the scope note, the three claims behind the proposal
+with one key figure each, links to every section, the half-court drawing, and
+the stakeholder brief word for word (read from briefs/).
+
+Every figure on a claim card is the same one its section shows, from the same
+dashboard/metrics.py functions. Nothing new is queried. The half-court drawing
+is an illustration (see dashboard/court.py).
 """
 
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 from streamlit.errors import StreamlitPageNotFoundError
 
-from dashboard import theme
+from dashboard import charts, court, db, metrics, theme
+from dashboard.seasons import season_label
 
 ROOT = Path(__file__).resolve().parent.parent
 BRIEF = (ROOT / "briefs" / "stakeholder-email.md").read_text(encoding="utf-8").strip()
+FIRST, NOW = 1985, 2022   # 1985-86 and 2022-23, as in the sections
 
 SECTIONS = [
     ("views/bottom_line.py", "The bottom line"),
@@ -25,33 +30,55 @@ SECTIONS = [
     ("views/playoffs.py", "4 · Playoffs"),
 ]
 
-# Half court, 10 units to the foot: baseline at the bottom, basket 5.25 ft out.
-# Solid = the current line (23.75 ft arc, 22 ft in the corners). Dashed = a
-# deeper line, drawn only to show the idea; it is not a measured distance.
-HALF_COURT = """
-<svg viewBox="0 0 500 470" role="img" aria-label="Half court. The current three-point line is solid; a deeper proposed line is dashed. Illustrative, not to scale." style="width:100%;height:auto;display:block">
-  <rect x="1" y="1" width="498" height="468" fill="none" stroke="#AEB9C9" stroke-opacity="0.55" stroke-width="2"/>
-  <rect x="170" y="280" width="160" height="190" fill="none" stroke="#AEB9C9" stroke-opacity="0.55" stroke-width="2"/>
-  <path d="M190 280 A60 60 0 0 1 310 280" fill="none" stroke="#AEB9C9" stroke-opacity="0.55" stroke-width="2"/>
-  <line x1="220" y1="430" x2="280" y2="430" stroke="#AEB9C9" stroke-opacity="0.8" stroke-width="3"/>
-  <circle cx="250" cy="417.5" r="8" fill="none" stroke="#AEB9C9" stroke-opacity="0.8" stroke-width="2.5"/>
-  <path d="M30 328 L30 270 A265 265 0 0 1 470 270 L470 328" fill="none" stroke="#D9BF93" stroke-width="4" stroke-dasharray="12 9" stroke-linecap="round"/>
-  <path d="M30 470 L30 328 A237.5 237.5 0 0 1 470 328 L470 470" fill="none" stroke="#FF7A1F" stroke-width="4.5" stroke-linecap="round"/>
-</svg>
-"""
 
-LEGEND = """
-<div style="display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:12px;font-size:0.9rem;color:#E9EEF5">
-  <span><span style="display:inline-block;width:30px;border-top:4px solid #FF7A1F;vertical-align:middle;margin-right:8px"></span>Current three-point line</span>
-  <span><span style="display:inline-block;width:30px;border-top:4px dashed #D9BF93;vertical-align:middle;margin-right:8px"></span>Proposed deeper line</span>
-</div>
-<div style="margin-top:6px;font-size:0.8rem;color:#AEB9C9">Illustrative, not to scale. The data does not record shot distance.</div>
-"""
+# Cached for ten minutes: every viewer shares one answer. The same functions
+# sections 1, 2 and 3 call.
+@st.cache_data(ttl=600)
+def load_share_of_shots() -> pd.DataFrame:
+    return metrics.league_share_of_shots(db.get_engine())
 
 
-def _flat(markup: str) -> str:
-    return " ".join(markup.split())
+@st.cache_data(ttl=600)
+def load_groups() -> pd.DataFrame:
+    return metrics.win_share_by_group(db.get_engine())
 
+
+@st.cache_data(ttl=600)
+def load_margins() -> pd.DataFrame:
+    return metrics.margins_by_season(db.get_engine())
+
+
+def pct(value: float) -> str:
+    return charts.fmt(value, "percent")
+
+
+def to_section(path: str, label: str) -> None:
+    try:
+        st.page_link(path, label=label)
+    except StreamlitPageNotFoundError:
+        st.write(label)  # only when this file is run on its own, outside the menu
+
+
+def claim(key: str, name: str, figure: str, detail: str, path: str, note: str = "") -> None:
+    """One claim card: the claim from the brief, its key figure, what it measures, a link."""
+    with st.container(key=f"card-claim-{key}"):
+        st.html(f'<div class="claim-name">{name}</div><div class="claim-figure">{figure}</div>')
+        st.markdown(detail)
+        if note:
+            st.caption(note)
+        to_section(path, "See the evidence →")
+
+
+# ---- the figures (the same ones sections 1, 2 and 3 show) --------------------
+
+shots = load_share_of_shots().set_index("season")["value"]
+groups = load_groups()
+accuracy_now = groups[(groups["measure"] == "accuracy") & (groups["season"] == NOW)].set_index("team_group")["value"]
+attempts_now = groups[(groups["measure"] == "attempts") & (groups["season"] == NOW)].set_index("team_group")["value"]
+lopsided = load_margins().set_index("season")["lopsided_share"]
+then, now = season_label(FIRST), season_label(NOW)
+
+# ---- the page ------------------------------------------------------------------
 
 theme.apply("cover", "Committee Evidence File")
 
@@ -62,19 +89,40 @@ with left:
     st.subheader("The verdict comes from the data.")
     st.markdown("Courtside Basketball · Prepared for Aubrey Lamar · Rules review, June 18")
     st.markdown("**Database: courtside**")
-    st.info("Regular season and playoff games only, 1985-86 to 2022-23. "
-            "Preseason and All-Star games excluded.")
-    st.caption("Go to a section")
-    for column, (path, label) in zip(st.columns(len(SECTIONS)), SECTIONS):
-        with column:
-            try:
-                st.page_link(path, label=label)
-            except StreamlitPageNotFoundError:
-                st.write(label)  # only when this file is run on its own, outside the menu
+    st.html('<div class="scope-note">Regular season and playoff games only, 1985-86 to 2022-23. '
+            'Preseason and All-Star games excluded.</div>')
 
 with right:
-    st.html(_flat(HALF_COURT) + _flat(LEGEND))
+    with st.container(key="card-court"):
+        st.image(court.HALF_COURT, width="stretch")
+        st.html(court.LEGEND)
+
+st.caption("Go to a section")
+for column, (path, label) in zip(st.columns(len(SECTIONS)), SECTIONS):
+    with column:
+        to_section(path, label)
+
+st.subheader("The three claims behind the proposal")
+one, two, three = st.columns(3)
+with one:
+    claim("shift", "Claim 1 · The modern game is over-reliant on the long-range shot",
+          pct(shots[NOW]),
+          f"of all shots were three-pointers in {now}, up from {pct(shots[FIRST])} in {then}.",
+          "views/shift.py")
+with two:
+    claim("wins", "Claim 2 · Clubs cannot succeed without it",
+          pct(accuracy_now["top"]),
+          f"of games won by the top five teams by three-point accuracy in {now}. "
+          f"The bottom five won {pct(accuracy_now['bottom'])}; "
+          f"the bottom five by attempts per game won {pct(attempts_now['bottom'])}.",
+          "views/wins.py")
+with three:
+    claim("lopsided", "Claim 3 · Too many games are decided early",
+          pct(lopsided[NOW]),
+          f"of games were won by 20+ points in {now}, up from {pct(lopsided[FIRST])} in {then}.",
+          "views/lopsided.py",
+          "Measured by final margin; the data does not show when a game was decided.")
 
 st.subheader("The stakeholder brief")
-with st.container(border=True):
+with st.container(key="card-brief"):
     st.markdown(BRIEF, unsafe_allow_html=True)
