@@ -123,9 +123,9 @@ else:
     )
     charts.kpi_row(
         [
-            {"label": "Playoff three-point share", "value": shots_p, "kind": "percent",
+            {"label": "Playoff 3-pt share", "value": shots_p, "kind": "percent",
              "delta": shots_p - shots_r, "versus": f"vs {charts.fmt(shots_r, 'percent')} regular season"},
-            {"label": "Win share, team with more threes", "value": more_p, "kind": "percent",
+            {"label": "Playoff win, more 3s", "value": more_p, "kind": "percent",
              "delta": more_p - more_r, "versus": f"vs {charts.fmt(more_r, 'percent')} regular season"},
             {"label": "Playoff games won by 20+", "value": lop_p, "kind": "percent",
              "delta": lop_p - lop_r, "versus": f"vs {charts.fmt(lop_r, 'percent')} regular season"},
