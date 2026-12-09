@@ -319,7 +319,31 @@ Q9 never moves.
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+We turned the dashboard into a "Committee Evidence File", because Aubrey is
+taking it into a rules committee and it should read like a case file, not a
+school report.
+
+- **The look.** Deep navy with one ember-orange accent and a hardwood tan for
+  highlights, in place of the white and blue. Orange always means
+  three-pointers, on every tile and chart, so the color itself carries the
+  subject. Tiles, charts and the page menu sit on rounded cards and pills.
+  The colors live in `dashboard/theme.py`, `dashboard/charts.py` and
+  `.streamlit/config.toml`, and change together.
+- **The cover.** The app now opens on a cover that asks the committee's
+  question, "Should the three-point line move back?", names the database
+  (courtside), and shows the stakeholder brief word for word. A half-court
+  drawing shows the current line and a deeper one; it is an illustration
+  only, and says so, because the data records whether a shot was a three,
+  not how far out it was taken. Three cards set out the three claims behind
+  the proposal, each with one figure from the data (38.8%, 58.5%, 15.6%) and
+  a link to the section that tests it. The cover gives no verdict: one line
+  under the title says the verdict comes from the data.
+- **Motion.** A short basketball intro (under a second) plays once per visit,
+  and each page fades in. Both are switched off for readers whose device
+  asks for reduced motion.
+
+What did not change: every figure, chart choice, filter and style rule below.
+The cover's three figures are checked against the data by their own tests.
 
 ---
 
