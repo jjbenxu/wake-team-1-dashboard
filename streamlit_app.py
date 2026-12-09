@@ -12,9 +12,13 @@ from pathlib import Path
 
 import streamlit as st
 
-from dashboard import db, metrics
+from dashboard import db, metrics, theme
 
 st.set_page_config(page_title="Courtside: the three-point line", layout="wide")
+
+# The fixed look, drawn here so it stays in place while the viewer moves
+# between pages (see theme.base).
+theme.base()
 
 # Page files are found from this file's folder, so the app starts the same
 # from any working directory.
