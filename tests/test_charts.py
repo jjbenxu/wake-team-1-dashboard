@@ -91,3 +91,21 @@ def test_shaded_band_is_labeled_above_the_plot():
     df = pd.DataFrame({"season": [1993, 1994, 1996, 1997], "value": [1.0, 2.0, 3.0, 4.0]})
     fig = charts.trend_line(df, "season", "value", kind="count", shade=band)
     assert any(a.text == band[2] and a.yref == "paper" and a.y == 1 for a in fig.layout.annotations)
+
+
+def test_compare_lines_marks_a_period_that_stands_alone_between_gaps():
+    """A line needs two neighbors; a lone period between two gaps gets a dot so it still shows."""
+    import pandas as pd
+    from dashboard import charts
+    nan = float("nan")
+    df = pd.DataFrame({
+        "season": [1992, 1993, 1994, 1995, 1996, 1997] * 2,
+        "line": ["Playoffs"] * 6 + ["Regular season"] * 6,
+        "value": [0.10, nan, 0.20, nan, 0.18, 0.17] + [0.09, 0.10, 0.15, 0.16, 0.17, 0.16],
+    })
+    fig = charts.compare_lines(df, "season", "value", "line", highlight="Playoffs")
+    playoffs, regular = fig.data
+    # 1992 and 1994 each have a gap on both sides (1992 is the first point); the rest join a line.
+    assert list(playoffs.marker.size) == [charts.ALONE_DOT, 0, charts.ALONE_DOT, 0, 0, 0]
+    assert set(regular.marker.size) == {0}          # a line with no gaps gets no dots
+    assert playoffs.connectgaps is False            # and still no line through a gap (AC-31)

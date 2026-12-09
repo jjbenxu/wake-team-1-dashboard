@@ -286,6 +286,22 @@ def trend_line(
     return fig
 
 
+# Dot size for a period that stands alone between gaps (see compare_lines).
+ALONE_DOT = 8
+
+
+def _alone_sizes(values: pd.Series) -> list[int]:
+    """One marker size per point: ALONE_DOT where a value has no value on
+    either side of it (so no line segment reaches it), 0 everywhere else."""
+    has = values.notna().tolist()
+    sizes = []
+    for i, present in enumerate(has):
+        left = i > 0 and has[i - 1]
+        right = i < len(has) - 1 and has[i + 1]
+        sizes.append(ALONE_DOT if present and not left and not right else 0)
+    return sizes
+
+
 def compare_lines(
     df: pd.DataFrame, date: str, value: str, group: str, kind: str = "percent",
     highlight: str | None = None, shade: tuple | None = None,
@@ -310,8 +326,11 @@ def compare_lines(
         is_focus = name == focus
         color = ACCENT if is_focus else grays[len(fig.data) % 2]
         fig.add_trace(go.Scatter(
-            x=part[date], y=part[value], mode="lines", name=name,
+            x=part[date], y=part[value], mode="lines+markers", name=name,
             line={"color": color, "width": 3 if is_focus else 2},
+            # A dot only where a period stands alone between two gaps: a line
+            # needs two neighbors, so without it that period would not show.
+            marker={"color": color, "size": _alone_sizes(part[value])},
             connectgaps=False,
             hovertemplate=f"{name} %{{x}}: %{{y:{d3}}}<extra></extra>",
         ))
