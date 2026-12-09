@@ -120,18 +120,42 @@ def _flat(css: str) -> str:
     return " ".join(css.split())
 
 
+def _fill(css: str, tint: str, page: str = "") -> str:
+    for key, value in {"NAVY": NAVY, "CARD": CARD, "EMBER": EMBER, "TAN": TAN, "TEXT": TEXT,
+                       "MUTED": MUTED, "TINT": tint,
+                       "PAGE": page.replace("_", "-"), "FADE": str(FADE_SECONDS),
+                       "INTRO": str(INTRO_SECONDS), "BALL": f"{INTRO_SECONDS * 0.7:.2f}"}.items():
+        css = css.replace(f"__{key}__", value)
+    return css
+
+
+# Where the motion rules start in _CSS; everything before it is the fixed look.
+_MOTION_STARTS = "@keyframes fade-__PAGE__"
+# The base look has no page tint: the glow is drawn in the navy it sits on.
+_NO_TINT = "10,23,48"
+
+
+def base() -> None:
+    """The fixed look (fonts, colors, cards, sidebar), drawn once by streamlit_app.py.
+
+    Streamlit clears a page's own elements the moment the viewer picks another
+    page, and each page's style block goes with them, so for a moment the app
+    fell back to Streamlit's default look and then snapped back. Elements drawn
+    by the entry script are kept across page switches, so this copy holds the
+    look steady while the next page loads. It is the same on every page and has
+    no animation; each page still adds its tint and fade with apply().
+    """
+    fixed = _CSS.split(_MOTION_STARTS)[0]
+    st.html(f"<style>{_flat(_fill(fixed, _NO_TINT))}</style>")
+
+
 def apply(page: str, eyebrow: str = "") -> None:
     """Style this page. `page` picks the background tint; `eyebrow` is the small section pill.
 
     The first call in a visit also plays the short basketball intro (once per
     session; a later page or filter change does not repeat it).
     """
-    css = _CSS
-    for key, value in {"NAVY": NAVY, "CARD": CARD, "EMBER": EMBER, "TAN": TAN, "TEXT": TEXT,
-                       "MUTED": MUTED, "TINT": TINTS.get(page, TINTS["cover"]),
-                       "PAGE": page.replace("_", "-"), "FADE": str(FADE_SECONDS),
-                       "INTRO": str(INTRO_SECONDS), "BALL": f"{INTRO_SECONDS * 0.7:.2f}"}.items():
-        css = css.replace(f"__{key}__", value)
+    css = _fill(_CSS, TINTS.get(page, TINTS["cover"]), page)
     pill = f'<div class="eyebrow">{html.escape(eyebrow)}</div>' if eyebrow else ""
     intro = ""
     if not st.session_state.get("intro_played"):

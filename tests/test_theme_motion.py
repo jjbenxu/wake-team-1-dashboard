@@ -55,3 +55,14 @@ def test_reduced_motion_turns_animation_off_and_hides_the_intro():
 def test_no_count_up_numbers():
     source = (ROOT / "dashboard" / "theme.py").read_text(encoding="utf-8").lower()
     assert "counter-reset" not in source and "@property" not in source
+
+
+def test_base_look_is_the_same_on_every_page_and_has_no_motion():
+    """streamlit_app.py draws theme.base() once, so the look holds across page switches."""
+    script = "import streamlit as st\nfrom dashboard import theme\ntheme.base()\n"
+    css = _html(AppTest.from_string(script, default_timeout=30).run())
+    assert "stSidebar" in css and "Archivo" in css and theme.NAVY in css   # the fixed look is there
+    assert "@keyframes" not in css and "intro-overlay" not in css          # no animation in it
+    assert "__" not in css                                                  # every placeholder filled
+    app = (ROOT / "streamlit_app.py").read_text(encoding="utf-8")
+    assert app.index("theme.base()") < app.index("st.navigation(")          # drawn before any page
