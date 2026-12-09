@@ -6,7 +6,7 @@ Headline, three number tiles and five charts. No filters: all 37 seasons show.
 import pandas as pd
 import streamlit as st
 
-from dashboard import charts, db, metrics
+from dashboard import charts, db, metrics, theme
 from dashboard.seasons import SEASON_AXIS, season_label, with_empty_2012
 
 NOW = 2022             # 2022-23, the season the tiles and headline describe
@@ -40,6 +40,7 @@ margin_now, margin_then = margins.loc[NOW, "average_margin"], margins.loc[FIRST_
 share_now, share_then = margins.loc[NOW, "lopsided_share"], margins.loc[FIRST_SEASON, "lopsided_share"]
 share_wide, share_narrow = bands.loc["6 or more", "lopsided_share"], bands.loc["0 to 2", "lopsided_share"]
 
+theme.apply("lopsided", "Question 03 · Lopsided games")
 st.title("3. Whether games are more lopsided")
 charts.headline(
     f"Games won by 20+ points rose from {charts.fmt(share_then, 'percent')} to "

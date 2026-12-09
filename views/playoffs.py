@@ -8,7 +8,7 @@ two season-by-season charts show every season and never move.
 import pandas as pd
 import streamlit as st
 
-from dashboard import charts, db, metrics
+from dashboard import charts, db, metrics, theme
 from dashboard.seasons import MISSING_SEASON, SEASON_AXIS, season_label, with_empty_2012
 
 SEASONS = list(range(1985, 2023))          # 1985-86 to 2022-23, the seasons the range offers
@@ -103,6 +103,7 @@ NOTE = (
     "show every season and ignore the range."
 )
 
+theme.apply("playoffs", "Question 04 · Playoffs")
 st.title("4. Whether the playoffs differ")
 if absent:
     what = {PLAYOFFS: "playoff games", REGULAR: "regular-season games"}[absent[0]]

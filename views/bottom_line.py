@@ -10,7 +10,7 @@ the numbers there. Nothing on this page follows a filter.
 import pandas as pd
 import streamlit as st
 
-from dashboard import charts, db, metrics
+from dashboard import charts, db, metrics, theme
 from dashboard.seasons import season_label
 
 FIRST, NOW, EARLIER = 1985, 2022, 2017          # 1985-86, 2022-23, 2017-18
@@ -135,6 +135,7 @@ range_label = f"{season_label(RANGE_FIRST)} to {season_label(RANGE_LAST)}"
 
 # ---- the screen --------------------------------------------------------------
 
+theme.apply("bottom_line", "The bottom line")
 st.title("The bottom line")
 charts.headline(
     f"Three-pointers went from {pct(shots_then)} to {pct(shots_now)} of shots, "

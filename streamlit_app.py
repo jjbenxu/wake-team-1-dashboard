@@ -33,7 +33,8 @@ def load_about():
 about = load_about()
 
 pages = [
-    st.Page(VIEWS / "bottom_line.py", title="The bottom line", url_path="bottom-line", default=True),
+    st.Page(VIEWS / "cover.py", title="Cover", url_path="cover", default=True),
+    st.Page(VIEWS / "bottom_line.py", title="The bottom line", url_path="bottom-line"),
     st.Page(VIEWS / "shift.py", title="1. How far the shift has gone", url_path="shift"),
     st.Page(VIEWS / "wins.py", title="2. Whether three-point shooting wins", url_path="wins"),
     st.Page(VIEWS / "lopsided.py", title="3. Whether games are more lopsided", url_path="lopsided"),
