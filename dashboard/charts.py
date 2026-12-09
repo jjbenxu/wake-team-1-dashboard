@@ -34,6 +34,9 @@ GRID = "rgba(255,255,255,0.10)"
 # One height for every season-by-season line chart, so about two fit on a laptop screen.
 LINE_CHART_HEIGHT = 300
 
+# Room between a chart card's border and the figure (see show).
+CARD_PAD_X, CARD_PAD_Y = 16, 14
+
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
 _D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f", "decimal": ",.1f"}
@@ -334,7 +337,18 @@ def compare_lines(
 
 
 def show(fig: go.Figure) -> None:
-    """Put a chart on the page, full width, without the toolbar."""
+    """Put a chart on the page, full width, without the toolbar.
+
+    The chart sits in a card (theme.py). The card's inner room is added here,
+    inside the figure, and the figure is made taller by the same amount, so the
+    plot keeps its size and no end label or below-axis note is cut off.
+    """
+    margin = fig.layout.margin
+    fig.update_layout(
+        height=(fig.layout.height or LINE_CHART_HEIGHT) + 2 * CARD_PAD_Y,
+        margin={"l": (margin.l or 0) + CARD_PAD_X, "r": (margin.r or 0) + CARD_PAD_X,
+                "t": (margin.t or 0) + CARD_PAD_Y, "b": (margin.b or 0) + CARD_PAD_Y},
+    )
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
