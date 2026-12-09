@@ -167,6 +167,8 @@ def test_ac13_section3_gap_bars(page, games):
         assert value == pytest.approx((rows >= 20).mean(), rel=1e-9), band
         # the average margin is written in the bar's label, to one decimal
         assert f"{margin:.1f}" in label and f"{rows.mean():.1f}" in label, label
+        # the number of games in the band is written in the label too (AC-13)
+        assert f"{count:,} games" in label, label
     # The third tile: out-made by 6+, against 0 to 2 (design.md).
     tile = tiles_on(page)[2]
     assert tile.value == "25.1%" and "11.8%" in tile.delta and "0 to 2" in tile.delta

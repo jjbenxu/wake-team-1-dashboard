@@ -59,6 +59,11 @@ h1 { font-weight: 800 !important; }
   box-shadow: 0 6px 20px rgba(0,0,0,0.25);
   transition: transform .18s ease, border-color .18s ease;
 }
+/* Charts and tables are sized to their slot by Streamlit, so card padding on
+   them pushes their right and bottom edges out of view (clipped end labels,
+   overlapping tables). Charts get the same room inside the figure instead
+   (charts.show); tables sit flush in their card. */
+[data-testid="stPlotlyChart"], [data-testid="stDataFrame"] { padding: 0; }
 [data-testid="stMetric"]:hover, [data-testid="stPlotlyChart"]:hover, [data-testid="stDataFrame"]:hover {
   transform: translateY(-2px); border-color: rgba(217,191,147,0.45);
 }

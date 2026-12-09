@@ -79,8 +79,8 @@ charts.show(charts.trend_line(
 st.markdown("#### Lopsided share by three-point gap")
 gap_bars = bands.reset_index()
 gap_bars["label"] = [
-    f"{BAND_LABELS[b]}: avg margin {charts.fmt(m, 'decimal')}"
-    for b, m in zip(gap_bars["band"], gap_bars["average_margin"])
+    f"{BAND_LABELS[b]} ({int(n):,} games): avg margin {charts.fmt(m, 'decimal')}"
+    for b, m, n in zip(gap_bars["band"], gap_bars["average_margin"], gap_bars["games"])
 ]
 charts.show(charts.ranked_bar(gap_bars, "label", "lopsided_share", kind="percent", top=3))
 
